@@ -78,7 +78,7 @@ jobs:
           trigger_phrase: '@claude'
           show_full_output: true
           claude_args: |
-            --allowedTools "Read,Edit,Bash(pnpm generate:all:*),Bash(pnpm check:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue comment:*)" --disallowedTools "Bash(git push:*)"
+            --permission-mode default --allowedTools "Read,Edit,Bash(pnpm generate:all:*),Bash(pnpm check:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue comment:*)" --disallowedTools "Bash(git push:*)"
           prompt: |
             A maintainer left feedback mentioning @claude in a comment thread on this
             repo. Read CLAUDE.md at the repo root first for how the template/bundle

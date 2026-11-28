@@ -73,7 +73,7 @@ jobs:
           branch_prefix: 'new-template/'
           show_full_output: true
           claude_args: |
-            --allowedTools "Read,Write,Edit,Bash(pnpm generate:all:*),Bash(pnpm check:*),Bash(git:*),Bash(gh issue comment:*)" --disallowedTools "Bash(git push:*)"
+            --permission-mode default --allowedTools "Read,Write,Edit,Bash(pnpm generate:all:*),Bash(pnpm check:*),Bash(git:*),Bash(gh issue comment:*)" --disallowedTools "Bash(git push:*)"
           prompt: |
             You're handling GitHub issue #${{ github.event.issue.number }} in this repo, a
             "New Email Template Request" filed via
