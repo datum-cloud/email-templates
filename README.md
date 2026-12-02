@@ -80,6 +80,16 @@ Screenshots below are committed alongside each template change, so what you see 
 </details>
 
 <details>
+<summary><strong>User Fraud Review</strong> — the support inbox's heads-up that a new user's fraud check held them for manual review <em>(click to preview)</em></summary>
+<img src="./screenshots/user-fraud-review.png" width="480" />
+</details>
+
+<details>
+<summary><strong>User Fraud Rejected</strong> — the support inbox's heads-up that a new user's fraud check rejected them automatically <em>(click to preview)</em></summary>
+<img src="./screenshots/user-fraud-rejected.png" width="480" />
+</details>
+
+<details>
 <summary><strong>Payment Terms Application Received</strong> — confirming we've got someone's application to pay by invoice, and what happens next <em>(click to preview)</em></summary>
 <img src="./screenshots/payment-terms-application-received.png" width="480" />
 </details>
