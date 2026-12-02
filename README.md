@@ -25,6 +25,11 @@ Screenshots below are committed alongside each template change, so what you see 
 </details>
 
 <details>
+<summary><strong>Organization Onboarding Invitation</strong> — inviting someone at a customer to set up their organization on Datum <em>(click to preview)</em></summary>
+<img src="./screenshots/organization-onboarding-invitation.png" width="480" />
+</details>
+
+<details>
 <summary><strong>Organization Member Joined</strong> — letting organization owners know someone new joined, and where to review them <em>(click to preview)</em></summary>
 <img src="./screenshots/organization-member-joined.png" width="480" />
 </details>
