@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - organizationmemberjoined-emailtemplate.yaml
+  - organizationonboardingcompleted-emailtemplate.yaml
   - paymenttermsapplicationapproved-emailtemplate.yaml
   - paymenttermsapplicationdeclined-emailtemplate.yaml
   - paymenttermsapplicationreceived-emailtemplate.yaml
