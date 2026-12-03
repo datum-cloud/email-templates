@@ -28,8 +28,50 @@ if [ ! -s "$title_file" ] || [ ! -s "$body_file" ]; then
   exit 1
 fi
 
-"${here}/push-signed-commits" "$GITHUB_REPOSITORY" "$branch" origin/main
+base_sha="$(git rev-parse --verify "origin/main^{commit}")"
+remote_head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" --jq .object.sha 2>/dev/null || true)"
+pr_json="$(gh pr list --head "$branch" --state open --json number,url)"
+[ -n "$pr_json" ] || pr_json='[]'
+pr_number="$(jq -r '.[0].number // empty' <<< "$pr_json")"
+title="$(head -n 1 "$title_file")"
 
-url="$(gh pr create --head "$branch" --base main --title "$(head -n 1 "$title_file")" --body-file "$body_file" --reviewer datum-cloud/gtm)"
+replay=true
+if [ -n "$remote_head" ] && [ -n "$pr_number" ] && [ "$remote_head" != "$base_sha" ]; then
+  git fetch --quiet --no-tags origin "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+  mapfile -t changed < <(git diff --name-only "$(git merge-base origin/main HEAD)..HEAD")
+  if [ "${#changed[@]}" -eq 0 ] ||
+    [ -z "$(git diff --name-only "refs/remotes/origin/${branch}" HEAD -- "${changed[@]}")" ]; then
+    replay=false
+  fi
+fi
+
+if [ "$replay" = false ]; then
+  url="$(jq -r '.[0].url' <<< "$pr_json")"
+  gh pr edit "$pr_number" --title "$title" --body-file "$body_file" > /dev/null
+  gh issue comment "$issue" --body "@${author} this draft is unchanged and still ready for the GTM team to review: ${url}"
+  exit 0
+fi
+
+# push-signed-commits replays from the base it is handed and refuses when the
+# remote branch sits elsewhere.
+if [ -n "$remote_head" ] && [ "$remote_head" != "$base_sha" ]; then
+  gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}" \
+    -f "sha=${base_sha}" -F force=true > /dev/null
+fi
+if ! "${here}/push-signed-commits" "$GITHUB_REPOSITORY" "$branch" origin/main; then
+  if [ -n "$remote_head" ] && [ "$remote_head" != "$base_sha" ]; then
+    gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}" \
+      -f "sha=${remote_head}" -F force=true > /dev/null ||
+      echo "warning: ${branch} is still at ${base_sha}; restore it to ${remote_head}" >&2
+  fi
+  exit 1
+fi
+
+if [ -n "$pr_number" ]; then
+  url="$(jq -r '.[0].url' <<< "$pr_json")"
+  gh pr edit "$pr_number" --title "$title" --body-file "$body_file" > /dev/null
+else
+  url="$(gh pr create --head "$branch" --base main --title "$title" --body-file "$body_file" --reviewer datum-cloud/gtm)"
+fi
 
 gh issue comment "$issue" --body "@${author} this is ready for the GTM team to review: ${url}"

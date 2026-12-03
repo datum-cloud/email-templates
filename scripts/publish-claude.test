@@ -21,8 +21,17 @@ mkdir -p "${tmp}/fakebin"
 cat > "${tmp}/fakebin/gh" <<'SH'
 #!/usr/bin/env bash
 echo "$*" >> "${FAKE_LOG}"
+if [ "${1:-}" = api ] && [[ "${*}" == *"/git/ref/heads/"* ]]; then
+  if [ -z "${FAKE_GH_BRANCH:-}" ]; then
+    echo "gh: Not Found (HTTP 404)" >&2
+    exit 1
+  fi
+  echo "${FAKE_GH_BRANCH}"
+  exit 0
+fi
 case "$1 $2" in
   "pr create") echo "https://example.com/pull/7" ;;
+  "pr list") printf '%s\n' "${FAKE_GH_PR_JSON:-[]}" ;;
 esac
 SH
 chmod +x "${tmp}/fakebin/gh"
@@ -39,6 +48,10 @@ new_repo() {
   cat > scripts/push-signed-commits <<'SH'
 #!/usr/bin/env bash
 echo "push $*" >> "${FAKE_LOG}"
+if [ -n "${FAKE_PUSH_FAIL:-}" ]; then
+  echo "signing failed" >&2
+  exit 1
+fi
 SH
   chmod +x scripts/*
   echo one > keep.txt
@@ -132,6 +145,67 @@ run scripts/publish-claude-pr 5 someone "${tmp}/title" "${tmp}/body"
 grep -qx "push owner/repo new-template/issue-5 origin/main" "${FAKE_LOG}" || fail "commits not replayed"
 grep -q "^pr create --head new-template/issue-5 --base main --title title --body-file ${tmp}/body --reviewer datum-cloud/gtm" "${FAKE_LOG}" || fail "pr not created"
 grep -q '^issue comment 5 --body @someone .*https://example.com/pull/7' "${FAKE_LOG}" || fail "issue not commented"
+
+cases=$((cases + 1))
+new_repo pr-rerun-unchanged
+commit_on new-template/issue-5
+git push -q origin new-template/issue-5
+git checkout -q main
+echo later > later.txt
+git add later.txt
+git commit -q -m later
+git push -q origin main
+git checkout -q new-template/issue-5
+export FAKE_GH_BRANCH=1111111111111111111111111111111111111111
+export FAKE_GH_PR_JSON='[{"number":9,"url":"https://example.com/pull/9"}]'
+run scripts/publish-claude-pr 5 someone "${tmp}/title" "${tmp}/body"
+[ "$rc" -eq 0 ] || fail "unchanged rerun exited ${rc}: ${out}"
+if grep -q "api -X PATCH" "${FAKE_LOG}"; then fail "unchanged rerun moved the branch"; fi
+if grep -qx "push owner/repo new-template/issue-5 origin/main" "${FAKE_LOG}"; then fail "unchanged rerun replayed the draft"; fi
+grep -qx "pr edit 9 --title title --body-file ${tmp}/body" "${FAKE_LOG}" || fail "rerun did not update the PR"
+grep -q '^issue comment 5 --body @someone this draft is unchanged' "${FAKE_LOG}" || fail "rerun did not report the unchanged draft"
+
+cases=$((cases + 1))
+new_repo pr-rerun-changed
+commit_on new-template/issue-5
+git push -q origin new-template/issue-5
+pushed_head="$(git rev-parse HEAD)"
+echo more > more.txt
+git add more.txt
+git commit -q -m more
+git checkout -q main
+echo later > later.txt
+git add later.txt
+git commit -q -m later
+git push -q origin main
+git checkout -q new-template/issue-5
+export FAKE_GH_BRANCH="${pushed_head}"
+export FAKE_GH_PR_JSON='[{"number":9,"url":"https://example.com/pull/9"}]'
+run scripts/publish-claude-pr 5 someone "${tmp}/title" "${tmp}/body"
+[ "$rc" -eq 0 ] || fail "changed rerun exited ${rc}: ${out}"
+grep -qx "api -X PATCH repos/owner/repo/git/refs/heads/new-template/issue-5 -f sha=$(git rev-parse origin/main) -F force=true" "${FAKE_LOG}" || fail "changed rerun did not move the branch to the base: $(cat "${FAKE_LOG}")"
+grep -qx "push owner/repo new-template/issue-5 origin/main" "${FAKE_LOG}" || fail "changed rerun did not replay the draft"
+if grep -q "^pr create" "${FAKE_LOG}"; then fail "changed rerun opened a second PR"; fi
+grep -qx "pr edit 9 --title title --body-file ${tmp}/body" "${FAKE_LOG}" || fail "changed rerun did not update the PR"
+grep -q '^issue comment 5 --body @someone this is ready' "${FAKE_LOG}" || fail "changed rerun did not comment on the issue"
+unset FAKE_GH_BRANCH FAKE_GH_PR_JSON
+
+cases=$((cases + 1))
+new_repo pr-rerun-failed-replay
+commit_on new-template/issue-5
+git push -q origin new-template/issue-5
+pushed_head="$(git rev-parse HEAD)"
+echo more > more.txt
+git add more.txt
+git commit -q -m more
+export FAKE_GH_BRANCH="${pushed_head}"
+export FAKE_GH_PR_JSON='[{"number":9,"url":"https://example.com/pull/9"}]'
+export FAKE_PUSH_FAIL=1
+run scripts/publish-claude-pr 5 someone "${tmp}/title" "${tmp}/body"
+[ "$rc" -ne 0 ] || fail "failed replay exited 0"
+grep -qx "api -X PATCH repos/owner/repo/git/refs/heads/new-template/issue-5 -f sha=${pushed_head} -F force=true" "${FAKE_LOG}" || fail "failed replay did not restore the branch: $(cat "${FAKE_LOG}")"
+if grep -q "^pr edit" "${FAKE_LOG}"; then fail "failed replay updated the PR"; fi
+unset FAKE_PUSH_FAIL FAKE_GH_BRANCH FAKE_GH_PR_JSON
 
 cases=$((cases + 1))
 run scripts/publish-claude-pr 5
