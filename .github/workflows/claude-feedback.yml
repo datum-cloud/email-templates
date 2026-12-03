@@ -18,7 +18,9 @@
 #
 # Restricted to org members/collaborators (not just anyone who can comment on
 # a public repo) via author_association, same as the label-triggered flows'
-# restriction on who can apply `ai-draft`.
+# restriction on who can apply `ai-draft`. It's read from the comment or
+# review: the event's `sender` is a plain user object and has no
+# author_association.
 name: Claude feedback on request
 
 on:
@@ -38,7 +40,7 @@ permissions:
 jobs:
   respond:
     if: >
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.sender.author_association) &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association || github.event.review.author_association) &&
       (
         (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
         (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
