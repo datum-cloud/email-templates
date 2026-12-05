@@ -112,11 +112,13 @@ spec:
                                         No need to panic, but we do want to flag
                                         that if the suspension isn&#x27;t resolved
                                         within
-                                        <!-- -->{{.DaysUntilDeletion}}<!-- -->
-                                        day(s), the project will be permanently
-                                        deleted on
-                                        <!-- -->{{.DeletionDate}}<!-- -->,
-                                        and we&#x27;d hate for that to happen.
+                                        <strong
+                                          style="color:rgb(150,132,44);font-weight:600"
+                                          >{{.DaysUntilDeletion}}<!-- -->
+                                          day(s), the project will be permanently
+                                          deleted on
+                                          <!-- -->{{.DeletionDate}}</strong
+                                        >, and we&#x27;d hate for that to happen.
                                       </p>
                                       <p
                                         style="font-size:17px;line-height:24px;margin:0;font-weight:400;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">
