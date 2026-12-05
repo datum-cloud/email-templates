@@ -23,6 +23,17 @@ export const emailTailwindConfig: TailwindConfig = {
           'heather-meadow': '#7A6F8A',
           'spring-pasture': '#B3D56F',
 
+          // Utility (status/feedback) palette. No official hex values are
+          // published for these on datum.net/brand/color, so each is a
+          // darker, more saturated shade within an existing core/secondary
+          // family's hue (never an invented out-of-kit hue), picked for
+          // legible text/icon contrast on white. Confirmed with
+          // @zsmithnyc on #162.
+          success: '#52762D', // Aurora Moss / Spring Pasture family (green)
+          warning: '#96842C', // Aurora Moss / Spring Pasture family, warmed toward gold
+          error: '#762D2D', // Canyon Clay family (red hue, darker/more saturated)
+          info: '#3A5879', // Ocean Swell / Midnight Fjord family (blue)
+
           navy: '#0c1d31',
           cream: '#f6f6f5',
           'light-gray': '#E8E7E4',
