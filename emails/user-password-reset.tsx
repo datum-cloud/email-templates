@@ -112,11 +112,10 @@ UserPasswordReset.PreviewProps = {
   Code: 'XR4T9K',
   ActionUrl:
     'https://auth.datum.net/password/new?code=XR4T9K&userId=349828036672626689',
-  // NOT '60': generate-yaml.js find-replaces the literal PreviewProps value
-  // anywhere in the rendered HTML, and '60' matches the '600' inside
-  // font-weight:600, corrupting styles into {{.ExpiryMinutes}}0. '15' is
-  // verified collision-free against this layout (user-email-verification uses
-  // it too). The real lifetime comes from zitadel-provider config regardless.
+  // Any value is fine here: generate-yaml.js matches only this prop's
+  // placeholder token, not the literal value, so nothing it renders can
+  // collide with unrelated CSS. The real lifetime comes from
+  // zitadel-provider config regardless.
   ExpiryMinutes: '15',
 } as UserPasswordResetProps;
 
