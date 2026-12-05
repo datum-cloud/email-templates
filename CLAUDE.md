@@ -21,9 +21,9 @@ pnpm lint / lint:fix / format / format:fix / check / check:fix   # Biome, scoped
 pnpm screenshot       # render-preview-html + screenshot-templates — literal-prop PNGs into screenshots/
 ```
 
-`pnpm build` is currently broken on a clean install (ReadableStream polyfill conflict under Next.js 16/Turbopack prerendering `/preview/user-rejected`). Not used by CI or the publish pipeline — don't rely on it.
+`pnpm build` runs `email build` with `--esbuild-plugins ./scripts/esbuild-plugins.ts`, which stubs out every template's `web-streams-polyfill/polyfill` import only for react-email's preview-app bundling — without it, that import clobbers the native `ReadableStream` Next.js 16/Turbopack's own prerendering and `fetch()` rely on, breaking the build. It's not used by the publish pipeline (`pnpm generate:all` is authoritative there), but CI's `ci / Build and test` check does run it as a required gate.
 
-There is no test suite; CI's correctness check is the bundle-verification step below.
+There is no test suite beyond that; CI's correctness check is otherwise the bundle-verification step below.
 
 ## Architecture
 
