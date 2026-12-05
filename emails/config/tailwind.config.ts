@@ -19,7 +19,6 @@ export const emailTailwindConfig: TailwindConfig = {
           'light-pink': '#ecd0d0',
           mauve: '#91757b',
           'navy-muted': '#14233d',
-          orange: '#ff6b35',
           tuscany: '#c49d9d',
           indigo: '#2d3948',
           'pearl-gray': '#efefed',

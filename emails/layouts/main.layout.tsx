@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { TailwindConfig } from 'react-email';
 import { Body, Container, Head, Html, Preview, Tailwind } from 'react-email';
 import { emailTailwindConfig } from '../config/tailwind.config';
-import { Newfooter } from './footer';
+import { Footer } from './footer';
 import { Header } from './header';
 
 export interface MainLayoutProps {
@@ -57,7 +57,7 @@ export const MainLayout = ({
           <Container className="mx-auto my-20 max-w-[570px] rounded-lg border border-solid border-brand-light-gray py-[40px] px-[48px] bg-white">
             <Header />
             {children}
-            <Newfooter />
+            <Footer />
           </Container>
         </Body>
       </Tailwind>
