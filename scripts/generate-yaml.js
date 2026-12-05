@@ -187,6 +187,26 @@ function generateYaml({ baseName, subject, html, text, variables = [] }) {
   return `${parts.join('\n')}\n`;
 }
 
+function pruneOrphanedYaml(currentFileNames) {
+  // Deleting emails/*.tsx leaves its generated YAML behind with no diff to
+  // catch in verify-bundle-up-to-date: kustomization.yaml's resource list is
+  // rebuilt fresh each run, but the orphaned *-emailtemplate.yaml itself was
+  // never deleted. Remove any such file that doesn't match a template this
+  // run just generated (see #170).
+  const keep = new Set(currentFileNames);
+  const entries = fs.readdirSync(BUNDLE_DIR, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith('-emailtemplate.yaml')) {
+      continue;
+    }
+    if (keep.has(entry.name)) continue;
+    fs.unlinkSync(path.join(BUNDLE_DIR, entry.name));
+    console.log(
+      `Removed orphaned ${path.relative(ROOT, path.join(BUNDLE_DIR, entry.name))} (no matching emails/*.tsx)`,
+    );
+  }
+}
+
 function writeKustomization(fileNames) {
   // Plain Kustomization (not a Component) so Flux can build this bundle
   // standalone as the root of its own OCIRepository/Kustomization, without
@@ -281,6 +301,7 @@ function main() {
       'No YAML files generated. Ensure you have run `pnpm export:all`.',
     );
   } else {
+    pruneOrphanedYaml(bundleFileNames);
     writeKustomization(bundleFileNames);
     console.log(
       `Generated ${path.relative(ROOT, path.join(BUNDLE_DIR, 'kustomization.yaml'))}`,
