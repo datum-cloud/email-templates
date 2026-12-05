@@ -1,6 +1,6 @@
 import 'web-streams-polyfill/polyfill';
 
-import { Hr, Link, Row, Section, Text } from 'react-email';
+import { Link, Row, Section, Text } from 'react-email';
 import { CustomButton } from './components';
 import { brandConfig } from './config/brand.config';
 import { MainLayout } from './layouts';
@@ -18,9 +18,6 @@ const copy = {
   buttonLabel: 'Accept invitation',
   paragraph2Before:
     'Or you can copy and paste the following URL into your browser:',
-  whyHeading: 'Why Datum?',
-  whyParagraph:
-    'Datum is a venture-backed startup based in New York City. Our mission is to help 1k new clouds thrive in the age of AI by unlocking internet superpowers for every builder.',
 };
 
 interface UserInvitationProps {
@@ -76,16 +73,6 @@ export const UserInvitation = ({
             >
               https://cloud.datum.net/invitation/{UserInvitationName}/accept
             </Link>
-          </Text>
-        </Row>
-
-        <Row>
-          <Hr className="mx-0 my-10.5 block border border-brand-light-gray border-solid" />
-          <Text className="mt-0 text-[21px] leading-7 font-semibold mb-[11px]">
-            {copy.whyHeading}
-          </Text>
-          <Text className="m-0 text-4.5 leading-6 font-normal">
-            {copy.whyParagraph}
           </Text>
         </Row>
       </Section>

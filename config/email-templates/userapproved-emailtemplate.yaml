@@ -3,7 +3,7 @@ kind: EmailTemplate
 metadata:
   name: emailtemplates.notification.miloapis.com-userapprovedemailtemplate
 spec:
-  subject: "🚀 You're in! Your access to Datum is here 🚀"
+  subject: "You're approved — let's get building"
   htmlBody: |
     <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
     <html dir="ltr" lang="en">
@@ -100,10 +100,11 @@ spec:
                                       </p>
                                       <p
                                         style="font-size:17px;line-height:24px;margin-top:0;margin-bottom:22px;font-weight:400">
-                                        Good news, you&#x27;re off the waitlist!
-                                        I&#x27;m excited to share what we&#x27;ve
-                                        built (so far) with Datum Cloud and get your
-                                        feedback. To get started, just login below:
+                                        Good news — your account cleared our review,
+                                        and you&#x27;re all set. I&#x27;m excited to
+                                        share what we&#x27;ve built (so far) with
+                                        Datum Cloud and get your feedback. To get
+                                        started, just login below:
                                       </p>
                                       <a
                                         href="{{.ActionUrl}}"
@@ -213,7 +214,7 @@ spec:
     
     Hi {{.UserName}},
     
-    Good news, you're off the waitlist! I'm excited to share what we've built (so far) with Datum Cloud and get your feedback. To get started, just login below:
+    Good news — your account cleared our review, and you're all set. I'm excited to share what we've built (so far) with Datum Cloud and get your feedback. To get started, just login below:
     
     Start building {{.ActionUrl}}
     

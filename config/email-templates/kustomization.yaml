@@ -9,7 +9,6 @@ resources:
   - paymenttermsapplicationdeclined-emailtemplate.yaml
   - paymenttermsapplicationreceived-emailtemplate.yaml
   - paymenttermsapplicationsubmitted-emailtemplate.yaml
-  - platforminvitation-emailtemplate.yaml
   - projectsuspensiondeletionwarning-emailtemplate.yaml
   - useraccountrecovery-emailtemplate.yaml
   - useraccountrecoverysupport-emailtemplate.yaml
@@ -23,5 +22,4 @@ resources:
   - userpasswordreset-emailtemplate.yaml
   - userrejected-emailtemplate.yaml
   - usersuspicious-emailtemplate.yaml
-  - userwaitlist-emailtemplate.yaml
   - userwelcome-emailtemplate.yaml

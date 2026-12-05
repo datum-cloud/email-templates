@@ -10,7 +10,7 @@ const copy = {
   greetingPrefix: 'Hi ',
   greetingSuffix: ',',
   paragraph1:
-    "Good news, you're off the waitlist! I'm excited to share what we've built (so far) with Datum Cloud and get your feedback. To get started, just login below:",
+    "Good news — your account cleared our review, and you're all set. I'm excited to share what we've built (so far) with Datum Cloud and get your feedback. To get started, just login below:",
   buttonLabel: 'Start building',
   paragraph2Before:
     "We're releasing new features each week and chatting about issues and opportunities on",
@@ -81,6 +81,6 @@ UserApproved.PreviewProps = {
   ActionUrl: 'https://cloud.datum.net',
 } as UserApprovedProps;
 
-UserApproved.Subject = "🚀 You're in! Your access to Datum is here 🚀";
+UserApproved.Subject = "You're approved — let's get building";
 
 export default UserApproved;
