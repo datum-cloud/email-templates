@@ -28,11 +28,9 @@ pnpm dev
 
 The development server will be available at [http://localhost:3000](http://localhost:3000).
 
-> **Note:** The very first template you open in a freshly started `pnpm dev` session may show a `ReadableStream.prototype.pipeTo` error page (the same underlying Next.js/Turbopack polyfill conflict noted below for `pnpm build`). Just refresh the page — it only happens once per `pnpm dev` session, on whichever route is compiled first, and works normally afterward.
-
 ## Build and Export
 
-> **Note:** `pnpm build` currently fails on a clean install — a `ReadableStream` polyfill conflict under Next.js 16/Turbopack when statically prerendering the preview app (fails on `/preview/user-rejected`). It isn't used by CI or the publish pipeline (those only use `pnpm generate:all`), so it's not blocking day-to-day template work — just don't reach for it expecting production output.
+> **Note:** `pnpm build` and `pnpm dev` pass `--esbuild-plugins ./scripts/esbuild-plugins.ts` to the `email` CLI. Every template imports `web-streams-polyfill/polyfill` for its side effect of installing Web Streams globals, which that plugin stubs out to a no-op only while react-email's preview app bundles our templates — inside that single Next.js process it otherwise clobbers the native `ReadableStream` Next's own Turbopack prerendering and `fetch()` rely on. See the comment in that file for the failure this avoids.
 
 ```bash
 # Build all email templates
@@ -176,6 +174,7 @@ Most PR checks here are self-healing — CI regenerates files and pushes the res
 | `verify-bundle-up-to-date` | Regenerates `config/email-templates/` from your template changes and auto-commits the result to your PR branch | The auto-commit itself hasn't landed yet, or `pnpm generate:all` genuinely errored (e.g. broken template code) | Pull the latest commit on your branch and re-check. Still red after pulling? Open the log — it'll show the real error from the generation step. |
 | `validate-kustomize` | Structurally validates the generated kustomize/CRD output | The generated YAML itself is malformed | Open the log; it names the specific file/field that's invalid. This points at a real bug, not staleness. |
 | `screenshot` (Screenshot Changed Templates) | Renders your changed templates and commits updated PNGs to your PR branch | Rendering the template itself failed | Open the log for the render error. If it succeeded, there's nothing to do — pull the auto-commit and check the "Files changed" tab for the visual diff. |
+| `ci / Build and test` | Runs `pnpm build` (the actual `email build`, via `scripts/esbuild-plugins.ts` — see below), `pnpm export:custom`, and the signing-script tests | Not self-healing — a real build/test failure | Reproduce locally with `pnpm build`; open the log for the specific template/step that failed. |
 
 Nothing in CI currently runs Biome (`pnpm check`) — lint/format issues won't show up as a PR check today. Run `pnpm check` locally if you want to catch them before you push; if you do see a Biome error locally, it names the offending file and line directly.
 
