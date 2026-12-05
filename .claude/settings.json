@@ -16,5 +16,20 @@
       "Bash(git:*)",
       "Bash(gh pr create:*)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "datum-internal": {
+      "source": {
+        "source": "github",
+        "repo": "datum-cloud/infra",
+        "sparsePaths": [
+          ".claude-plugin",
+          "claude-plugins"
+        ]
+      }
+    }
+  },
+  "enabledPlugins": {
+    "datum-gtm@datum-internal": true
   }
 }
