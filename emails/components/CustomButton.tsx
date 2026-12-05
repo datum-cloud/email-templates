@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-email';
 
-export type CustomButtonVariant = 'primary' | 'secondary' | 'outline' | 'text';
+export type CustomButtonVariant = 'primary' | 'outline' | 'text';
 export type CustomButtonSize = 'sm' | 'md' | 'lg';
 
 export interface CustomButtonProps {
@@ -31,7 +31,6 @@ export interface CustomButtonProps {
 
 const variantClasses: Record<CustomButtonVariant, string> = {
   primary: 'bg-brand-canyon-clay text-white border-brand-canyon-clay',
-  secondary: 'bg-brand-orange text-white border-brand-orange',
   outline: 'bg-white text-brand-canyon-clay border-brand-canyon-clay',
   text: 'bg-transparent text-brand-canyon-clay border-transparent',
 };
