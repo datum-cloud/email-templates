@@ -1,0 +1,110 @@
+apiVersion: notification.miloapis.com/v1alpha1
+kind: EmailTemplate
+metadata:
+  name: emailtemplates.notification.miloapis.com-userfraudreviewemailtemplate
+spec:
+  subject: "New user held for review: {{.UserEmail}}"
+  htmlBody: |
+    <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+    <html dir="ltr" lang="en">
+      <head>
+        <meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />
+        <meta name="x-apple-disable-message-reformatting" />
+        <title>
+          A new user is waiting for review before they can use Datum Cloud
+        </title>
+      </head>
+      <body dir="ltr" lang="en">
+        <!--$--><!--html--><!--head-->
+        <div
+          style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0"
+          data-skip-in-text="true">
+          A new user is waiting for review before they can use Datum Cloud
+          <div>
+             ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿
+          </div>
+        </div>
+        <!--body-->
+        <table
+          border="0"
+          width="100%"
+          cellpadding="0"
+          cellspacing="0"
+          role="presentation"
+          align="center">
+          <tbody>
+            <tr>
+              <td dir="ltr" lang="en">
+                <p
+                  style="font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px">
+                  A new user&#x27;s fraud check scored high enough to need a manual
+                  review, so they can&#x27;t use Datum Cloud until someone approves
+                  or rejects them.
+                </p>
+                <p
+                  style="font-size:14px;line-height:24px;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">
+                  Name<!-- -->:
+                  <!-- -->{{.UserName}}
+                </p>
+                <p
+                  style="font-size:14px;line-height:24px;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">
+                  Email<!-- -->:
+                  <!-- -->{{.UserEmail}}
+                </p>
+                <p
+                  style="font-size:14px;line-height:24px;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">
+                  Risk score<!-- -->:
+                  <!-- -->{{.RiskScore}}
+                </p>
+                <p
+                  style="font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px">
+                  Review the user<!-- -->:
+                  <a
+                    href="{{.UserUrl}}"
+                    style="color:#067df7;text-decoration-line:none"
+                    target="_blank"
+                    >{{.UserUrl}}</a
+                  >
+                </p>
+                <p
+                  style="font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px">
+                  Replies to this email don&#x27;t reach the user. To contact them,
+                  email<!-- -->
+                  <!-- -->{{.UserEmail}}<!-- -->
+                  <!-- -->directly.
+                </p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <!--/$-->
+      </body>
+    </html>
+    
+
+  textBody: |
+    A new user's fraud check scored high enough to need a manual review, so they can't use Datum Cloud until someone approves or rejects them.
+    
+    Name: {{.UserName}}
+    
+    Email: {{.UserEmail}}
+    
+    Risk score: {{.RiskScore}}
+    
+    Review the user: {{.UserUrl}}
+    
+    Replies to this email don't reach the user. To contact them, email {{.UserEmail}} directly.
+
+  variables:
+  - name: "UserName"
+    required: true
+    type: "string"
+  - name: "UserEmail"
+    required: true
+    type: "string"
+  - name: "RiskScore"
+    required: true
+    type: "string"
+  - name: "UserUrl"
+    required: true
+    type: "string"

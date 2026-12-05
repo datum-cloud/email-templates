@@ -1,0 +1,24 @@
+name: Publish Kustomize Bundle
+
+on:
+  push:
+    branches:
+      - main
+      - '**'
+    paths:
+      - 'config/email-templates/**'
+  release:
+    types:
+      - published
+
+jobs:
+  publish-kustomize-bundle:
+    permissions:
+      id-token: write
+      contents: read
+      packages: write
+    uses: datum-cloud/actions/.github/workflows/publish-kustomize-bundle.yaml@51f5aaf27abc090bdfd70c0a96d37aeb90273c9f # v1.31.0
+    with:
+      bundle-name: ghcr.io/datum-cloud/email-templates-kustomize
+      bundle-path: config/email-templates
+    secrets: inherit

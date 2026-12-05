@@ -1,4 +1,4 @@
-import { pixelBasedPreset, type TailwindConfig } from '@react-email/components';
+import { pixelBasedPreset, type TailwindConfig } from 'react-email';
 
 /**
  * Centralized Tailwind configuration for all email templates
@@ -19,7 +19,6 @@ export const emailTailwindConfig: TailwindConfig = {
           'light-pink': '#ecd0d0',
           mauve: '#91757b',
           'navy-muted': '#14233d',
-          orange: '#ff6b35',
           tuscany: '#c49d9d',
           indigo: '#2d3948',
           'pearl-gray': '#efefed',
@@ -37,7 +36,7 @@ export const emailTailwindConfig: TailwindConfig = {
       spacing: {
         '4.5': '17px',
         '5.5': '22px',
-        '10.5': '42px',
+        '10.5': '40px',
       },
       fontFamily: {
         sans: [

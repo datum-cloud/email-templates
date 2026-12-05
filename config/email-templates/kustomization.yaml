@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - organizationmemberjoined-emailtemplate.yaml
+  - organizationonboardingcompleted-emailtemplate.yaml
+  - organizationonboardinginvitation-emailtemplate.yaml
+  - paymenttermsapplicationapproved-emailtemplate.yaml
+  - paymenttermsapplicationdeclined-emailtemplate.yaml
+  - paymenttermsapplicationreceived-emailtemplate.yaml
+  - paymenttermsapplicationsubmitted-emailtemplate.yaml
+  - platforminvitation-emailtemplate.yaml
+  - projectsuspensiondeletionwarning-emailtemplate.yaml
+  - useraccountrecovery-emailtemplate.yaml
+  - useraccountrecoverysupport-emailtemplate.yaml
+  - userapproved-emailtemplate.yaml
+  - useremailverification-emailtemplate.yaml
+  - userfraudrejected-emailtemplate.yaml
+  - userfraudreview-emailtemplate.yaml
+  - userinvitation-emailtemplate.yaml
+  - userpasskeyadded-emailtemplate.yaml
+  - userpasskeyremoved-emailtemplate.yaml
+  - userpasswordreset-emailtemplate.yaml
+  - userrejected-emailtemplate.yaml
+  - usersuspicious-emailtemplate.yaml
+  - userwaitlist-emailtemplate.yaml
+  - userwelcome-emailtemplate.yaml
