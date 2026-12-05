@@ -30,15 +30,10 @@ UserAccountRecovery.PreviewProps = {
   Code: 'K7QM2XD4',
   ActionUrl:
     'https://auth.datum.net/recover/complete?userId=349828036672626689&codeId=354110073216270337&code=K7QM2XD4',
-  /**
-   * NOT '60' — the configured lifetime — on purpose. generate-yaml.js
-   * substitutes the literal preview value as well as the placeholder token, so
-   * '60' also rewrites every `font-weight:600` in the rendered CSS to
-   * `font-weight:{{.ExpiryMinutes}}0`, which renders as garbage for any expiry
-   * other than 60. The real lifetime comes from zitadel-provider at send time;
-   * this value only has to be absent from the rendered output. If you change
-   * it, check `grep -c <value> out-html/user-account-recovery.html` is 0.
-   */
+  // Any value is fine here: generate-yaml.js matches only this prop's
+  // placeholder token, not the literal value, so nothing it renders can
+  // collide with unrelated CSS. The real lifetime comes from
+  // zitadel-provider at send time regardless.
   ExpiryMinutes: '45',
 } as UserAccountRecoveryProps;
 

@@ -99,16 +99,31 @@ function replacePreviewValuesWithPlaceholders(content, previewProps) {
   let result = content;
   for (const [key, value] of Object.entries(previewProps)) {
     if (!value) continue;
-    // Also support deterministic placeholder tokens from exporter
+    // Match only the deterministic placeholder token the exporter rendered
+    // in place of this prop's real value (export-emails.ts replaces every
+    // PreviewProps value with its token before rendering, so the literal
+    // value itself never legitimately appears in out-html/out-text).
+    //
+    // Do NOT also match String(value) here: that used to be a second,
+    // defensive pattern, but it is a blind substring replace across the
+    // *entire* rendered document, not scoped to where the prop is actually
+    // used. Any short/numeric preview value that happens to be a substring
+    // of unrelated rendered CSS (a hex-to-rgb color component, a
+    // font-weight, a pixel size, ...) got corrupted into a Go template
+    // placeholder too — e.g. ExpiryMinutes: '15' colliding with the '156' in
+    // Canyon Clay's rgb(156,121,121), breaking the button/link color for
+    // every real send. Several templates carry a stale comment picking a
+    // "collision-free" preview value for exactly this reason; the token
+    // match below is namespaced (`__placeholder_..._`) and can't collide
+    // with incidental content, so no preview value needs to dodge anything.
     const tokenKey = String(key)
       .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
       .replace(/[^a-zA-Z0-9_]/g, '_')
       .toLowerCase();
     const token = `__placeholder_${tokenKey}__`;
 
-    const patterns = [String(value), token, token.toUpperCase()];
+    const patterns = [token, token.toUpperCase()];
     for (const pat of patterns) {
-      if (!pat) continue;
       const re = new RegExp(escapeForRegex(pat), 'g');
       result = result.replace(re, `{{.${key}}}`);
     }
