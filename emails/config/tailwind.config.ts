@@ -11,6 +11,18 @@ export const emailTailwindConfig: TailwindConfig = {
       colors: {
         // Brand colors - customize these for your brand
         brand: {
+          // Official core + secondary palette, per datum.net/brand/color.
+          // navy and lime-green below are kept (unrenamed, to avoid a
+          // 37+-call-site migration) but are exactly Midnight Fjord and
+          // Aurora Moss by value — midnight-fjord/aurora-moss are added
+          // here as correctly-named aliases for new templates to use.
+          'canyon-clay': '#9C7979',
+          'midnight-fjord': '#0C1D31',
+          'aurora-moss': '#E6F59F',
+          'ocean-swell': '#5F7286',
+          'heather-meadow': '#7A6F8A',
+          'spring-pasture': '#B3D56F',
+
           navy: '#0c1d31',
           cream: '#f6f6f5',
           'light-gray': '#E8E7E4',
@@ -25,7 +37,6 @@ export const emailTailwindConfig: TailwindConfig = {
           'pearl-gray': '#efefed',
           'green-dark': '#4d6356',
           'warm-white': '#f5f5f3',
-          'canyon-clay': '#9C7979',
         },
       },
       fontSize: {
