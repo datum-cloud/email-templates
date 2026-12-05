@@ -15,6 +15,11 @@ For a lot of people, an email is the first — and sometimes only — impression
 Screenshots below are committed alongside each template change, so what you see is always what's actually in `main`.
 
 <details>
+<summary><strong>Platform Invitation</strong> — a Datum staff member inviting a specific customer contact to get platform access <em>(click to preview)</em></summary>
+<img src="./screenshots/platform-invitation.png" width="480" />
+</details>
+
+<details>
 <summary><strong>User Invitation</strong> — welcoming a new teammate into an organization on Datum <em>(click to preview)</em></summary>
 <img src="./screenshots/user-invitation.png" width="480" />
 </details>
