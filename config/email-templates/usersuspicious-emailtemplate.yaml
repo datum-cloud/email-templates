@@ -147,7 +147,7 @@ spec:
                                           If this wasn&#x27;t you,<!-- -->
                                           <a
                                             href="https://cloud.datum.net/"
-                                            style="color:rgb(191,149,149);text-decoration-line:underline"
+                                            style="color:rgb(156,121,121);text-decoration-line:underline"
                                             target="_blank"
                                             >review your account</a
                                           >
@@ -187,7 +187,7 @@ spec:
                                       </p>
                                       <a
                                         href="mailto:support@datum.net"
-                                        style="color:rgb(191,149,149);text-decoration-line:underline;margin:0;font-size:17px;font-weight:600"
+                                        style="color:rgb(156,121,121);text-decoration-line:underline;margin:0;font-size:17px;font-weight:600"
                                         target="_blank"
                                         >support@datum.net</a
                                       >
@@ -217,7 +217,7 @@ spec:
                                   infrastructure for AI at<!-- -->
                                   <a
                                     href="https://datum.net"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >datum.net</a
                                   >
@@ -226,17 +226,17 @@ spec:
                                   style="font-size:14px;line-height:20px;margin:0;margin-top:24px;margin-bottom:24px;margin-left:0;margin-right:0">
                                   <a
                                     href="https://www.datum.net/legal/terms"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Terms of Service</a
                                   >   |   <a
                                     href="https://www.datum.net/legal/privacy"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Privacy Policy</a
                                   >   |   <a
                                     href="https://www.datum.net/legal/aup"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Acceptable Use Policy</a
                                   >
