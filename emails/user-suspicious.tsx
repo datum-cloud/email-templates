@@ -134,7 +134,7 @@ export const UserSuspicious = (props: UserSuspiciousProps) => {
             {copy.notYouBefore}{' '}
             <Link
               href="https://cloud.datum.net/"
-              className="text-brand-canyon-clay underline"
+              className="text-brand-warning underline font-semibold"
             >
               {copy.reviewAccountLabel}
             </Link>{' '}
