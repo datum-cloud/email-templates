@@ -70,9 +70,11 @@ export const ProjectSuspensionDeletionWarning = ({
           </Text>
           <Text className="mt-0 mb-5.5 text-4.5 leading-6 font-normal">
             {copy.paragraph2Before}
-            {DaysUntilDeletion}
-            {copy.paragraph2Middle}
-            {DeletionDate}
+            <strong className="text-brand-warning font-semibold">
+              {DaysUntilDeletion}
+              {copy.paragraph2Middle}
+              {DeletionDate}
+            </strong>
             {copy.paragraph2After}
           </Text>
           <Text className="m-0 text-4.5 leading-6 font-normal">

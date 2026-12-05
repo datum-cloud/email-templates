@@ -157,7 +157,7 @@ spec:
                                         style="font-size:17px;line-height:24px;margin-top:0;margin-bottom:8px;font-weight:400">
                                         <a
                                           href="https://link.datum.net/discord"
-                                          style="color:rgb(191,149,149);text-decoration-line:underline;font-weight:600"
+                                          style="color:rgb(156,121,121);text-decoration-line:underline;font-weight:600"
                                           target="_blank"
                                           >Discord</a
                                         >
@@ -168,7 +168,7 @@ spec:
                                         style="font-size:17px;line-height:24px;margin-top:0;margin-bottom:8px;font-weight:400">
                                         <a
                                           href="https://link.datum.net/events"
-                                          style="color:rgb(191,149,149);text-decoration-line:underline;font-weight:600"
+                                          style="color:rgb(156,121,121);text-decoration-line:underline;font-weight:600"
                                           target="_blank"
                                           >Luma</a
                                         >
@@ -179,7 +179,7 @@ spec:
                                         style="font-size:17px;line-height:24px;margin-top:0;margin-bottom:8px;font-weight:400">
                                         <a
                                           href="https://link.datum.net/discussions"
-                                          style="color:rgb(191,149,149);text-decoration-line:underline;font-weight:600"
+                                          style="color:rgb(156,121,121);text-decoration-line:underline;font-weight:600"
                                           target="_blank"
                                           >GitHub Discussions</a
                                         >
@@ -190,7 +190,7 @@ spec:
                                         style="font-size:17px;line-height:24px;margin-top:0;margin-bottom:0;font-weight:400">
                                         <a
                                           href="https://link.datum.net/careers"
-                                          style="color:rgb(191,149,149);text-decoration-line:underline;font-weight:600"
+                                          style="color:rgb(156,121,121);text-decoration-line:underline;font-weight:600"
                                           target="_blank"
                                           >Careers</a
                                         >
@@ -227,7 +227,7 @@ spec:
                                   infrastructure for AI at<!-- -->
                                   <a
                                     href="https://datum.net"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >datum.net</a
                                   >
@@ -236,17 +236,17 @@ spec:
                                   style="font-size:14px;line-height:20px;margin:0;margin-top:24px;margin-bottom:24px;margin-left:0;margin-right:0">
                                   <a
                                     href="https://www.datum.net/legal/terms"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Terms of Service</a
                                   >   |   <a
                                     href="https://www.datum.net/legal/privacy"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Privacy Policy</a
                                   >   |   <a
                                     href="https://www.datum.net/legal/aup"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Acceptable Use Policy</a
                                   >

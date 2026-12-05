@@ -62,7 +62,7 @@ export const PaymentTermsApplicationDeclined = ({
           <Text className="mt-0 mb-5.5 text-4.5 leading-6 font-normal">
             {copy.paragraph1Before}
             <strong>{OrganizationName}</strong>
-            {copy.paragraph1After}
+            <span className="text-brand-error">{copy.paragraph1After}</span>
           </Text>
           <Text className="mt-0 mb-5.5 text-4.5 leading-6 font-normal">
             <span className="whitespace-pre-line">{DeclineMessage}</span>
