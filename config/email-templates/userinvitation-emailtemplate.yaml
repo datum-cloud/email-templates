@@ -147,31 +147,6 @@ spec:
                                     </tr>
                                   </tbody>
                                 </table>
-                                <table
-                                  align="center"
-                                  width="100%"
-                                  border="0"
-                                  cellpadding="0"
-                                  cellspacing="0"
-                                  role="presentation">
-                                  <tbody style="width:100%">
-                                    <tr style="width:100%">
-                                      <hr
-                                        style="width:100%;border:none;border-color:rgb(232,231,228);border-top:1px solid #eaeaea;margin-right:0;margin-left:0;margin-bottom:40px;margin-top:40px;display:block;border-style:solid;border-width:1px" />
-                                      <p
-                                        style="font-size:21px;line-height:28px;margin-top:0;font-weight:600;margin-bottom:11px">
-                                        Why Datum?
-                                      </p>
-                                      <p
-                                        style="font-size:17px;line-height:24px;margin:0;font-weight:400;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">
-                                        Datum is a venture-backed startup based in
-                                        New York City. Our mission is to help 1k new
-                                        clouds thrive in the age of AI by unlocking
-                                        internet superpowers for every builder.
-                                      </p>
-                                    </tr>
-                                  </tbody>
-                                </table>
                               </td>
                             </tr>
                           </tbody>
@@ -253,12 +228,6 @@ spec:
     Accept invitation https://cloud.datum.net/invitation/{{.UserInvitationName}}/accept
     
     Or you can copy and paste the following URL into your browser: https://cloud.datum.net/invitation/{{.UserInvitationName}}/accept
-    
-    ----------------------------------------
-    
-    Why Datum?
-    
-    Datum is a venture-backed startup based in New York City. Our mission is to help 1k new clouds thrive in the age of AI by unlocking internet superpowers for every builder.
     
     ----------------------------------------
     

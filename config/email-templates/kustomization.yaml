@@ -23,5 +23,4 @@ resources:
   - userpasswordreset-emailtemplate.yaml
   - userrejected-emailtemplate.yaml
   - usersuspicious-emailtemplate.yaml
-  - userwaitlist-emailtemplate.yaml
   - userwelcome-emailtemplate.yaml

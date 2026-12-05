@@ -1,6 +1,7 @@
 import 'web-streams-polyfill/polyfill';
 
 import { Link, Row, Section, Text } from 'react-email';
+import { CustomButton } from './components';
 import { brandConfig } from './config/brand.config';
 import { MainLayout } from './layouts';
 
@@ -10,6 +11,13 @@ const copy = {
   greetingSuffix: ", welcome to Datum! We're glad you're here.",
   paragraph1:
     "Datum is building for a future that is evolving in front of our eyes, so we're shipping updates all the time. We're also serious about making improvements based on feedback, so if you've got some for us (good, bad, ugly) we'd love to have it.",
+  firstStepsHeading: 'A few things to try first:',
+  firstSteps: [
+    'Spin up a Compute instance — containers or MicroVMs, your choice',
+    'Create a Galactic VPC network to connect your services privately',
+    'Install datumctl, our CLI, or point an agent at the Datum MCP server',
+  ],
+  firstStepsButtonLabel: 'Read the docs',
   paragraph2: "Here's how to stay in the loop, get help, or get involved:",
   emailLabel: 'Email',
   emailDescription: " – Respond to this note and we'll get back to you",
@@ -46,6 +54,20 @@ export const UserWelcome = ({ UserName }: UserWelcomeProps) => {
           <Text className="mt-0 mb-5.5 text-4.5 leading-6 font-normal">
             {copy.paragraph1}
           </Text>
+          <Text className="mt-0 mb-2 text-4.5 leading-6 font-normal">
+            {copy.firstStepsHeading}
+          </Text>
+          {copy.firstSteps.map((step) => (
+            <Text key={step} className="my-1 text-4.5 leading-6 font-normal">
+              {step}
+            </Text>
+          ))}
+          <CustomButton
+            href="https://docs.datum.net"
+            className="mt-6 mb-8 block text-[16px] font-semibold leading-5"
+          >
+            {copy.firstStepsButtonLabel}
+          </CustomButton>
           <Text className="mt-0 mb-5.5 text-4.5 leading-6 font-normal">
             {copy.paragraph2}
           </Text>

@@ -5,21 +5,33 @@ import { CustomButton } from './components';
 import { MainLayout } from './layouts';
 
 const copy = {
-  preview:
-    "Join Datum's private beta - exclusive access to our open network cloud",
+  preview: "You've been invited to Datum Cloud",
   greetingPrefix: 'Hi ',
   greetingSuffix: ',',
   paragraph1:
-    "We're building an open network cloud to help the next generation of builders get access to some of the building blocks of the internet. I'm hoping you'll take some time to kick the tires during our private beta.",
-  paragraph2:
-    "We're intentionally keeping this group small so we can listen closely to feedback.",
+    'A member of the Datum team has invited you to get access to Datum Cloud, our open network cloud for builders. Click below to get started:',
   buttonLabel: 'Get started',
-  paragraph3: 'Let me know your thoughts?',
+  paragraph2:
+    "If you have any questions along the way, just reply to this email and we'll help out.",
   signoffClosing: 'Cheers,',
-  signoffName: 'Zac Smith',
-  signoffTitle: 'Co-founder & CEO at Datum',
+  signoffName: 'The Team at Datum',
 };
 
+/**
+ * Props for the invite a Datum staff member sends from the "Invite" button
+ * on a customer's user page in the staff portal. Milo's controller creates a
+ * PlatformInvitation and sends it with this exact template — the generated
+ * EmailTemplate name (emailtemplates.notification.miloapis.com-
+ * platforminvitationemailtemplate) is Milo's hardcoded default, which infra
+ * doesn't override, so this file/component must keep its current name
+ * (platform-invitation.tsx / PlatformInvitation). Renaming or deleting it
+ * breaks every staff-initiated invite the next time the bundle deploys
+ * (prune is on) — see the discussion on PR #169.
+ *
+ * ActionUrl today is just a generic sign-in link, not a token-scoped accept
+ * flow the way user-invitation's invitationUrl is — see the proposed
+ * redesign tracked separately for giving this a real accept step.
+ */
 interface PlatformInvitationProps {
   UserName: string;
   ActionUrl: string;
@@ -43,9 +55,6 @@ export const PlatformInvitation = ({
           <Text className="mt-0 mb-5.5 text-4.5 leading-6 font-normal">
             {copy.paragraph1}
           </Text>
-          <Text className="text-4.5 leading-6 m-0 font-normal">
-            {copy.paragraph2}
-          </Text>
           {ActionUrl && (
             <CustomButton
               href={ActionUrl || ''}
@@ -55,7 +64,7 @@ export const PlatformInvitation = ({
             </CustomButton>
           )}
           <Text className="text-4.5 leading-6 m-0 font-normal">
-            {copy.paragraph3}
+            {copy.paragraph2}
           </Text>
 
           <Text className="text-4.5 leading-6 font-normal mt-5.5 mb-0">
@@ -63,8 +72,6 @@ export const PlatformInvitation = ({
             <br />
             <br />
             {copy.signoffName}
-            <br />
-            {copy.signoffTitle}
           </Text>
         </Row>
       </Section>
@@ -77,6 +84,6 @@ PlatformInvitation.PreviewProps = {
   ActionUrl: 'https://cloud.datum.net',
 } as PlatformInvitationProps;
 
-PlatformInvitation.Subject = "You're invited to join Datum's private beta";
+PlatformInvitation.Subject = "You've been invited to Datum Cloud";
 
 export default PlatformInvitation;

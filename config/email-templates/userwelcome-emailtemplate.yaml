@@ -111,6 +111,38 @@ spec:
                                         it.
                                       </p>
                                       <p
+                                        style="font-size:17px;line-height:24px;margin-top:0;margin-bottom:8px;font-weight:400">
+                                        A few things to try first:
+                                      </p>
+                                      <p
+                                        style="font-size:17px;line-height:24px;margin-bottom:4px;margin-top:4px;font-weight:400">
+                                        Spin up a Compute instance — containers or
+                                        MicroVMs, your choice
+                                      </p>
+                                      <p
+                                        style="font-size:17px;line-height:24px;margin-bottom:4px;margin-top:4px;font-weight:400">
+                                        Create a Galactic VPC network to connect
+                                        your services privately
+                                      </p>
+                                      <p
+                                        style="font-size:17px;line-height:24px;margin-bottom:4px;margin-top:4px;font-weight:400">
+                                        Install datumctl, our CLI, or point an agent
+                                        at the Datum MCP server
+                                      </p>
+                                      <a
+                                        href="https://docs.datum.net"
+                                        style="line-height:20px;text-decoration:none;display:block;max-width:100%;mso-padding-alt:0px;border-radius:4px;font-weight:600;text-align:center;text-decoration-line:none;border-style:solid;border-width:1px;background-color:rgb(156,121,121);color:rgb(255,255,255);border-color:rgb(156,121,121);padding-right:24px;padding-left:24px;padding-bottom:14px;padding-top:14px;font-size:16px;margin-top:24px;margin-bottom:32px"
+                                        target="_blank"
+                                        ><span
+                                          ><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span
+                                        ><span
+                                          style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px"
+                                          >Read the docs</span
+                                        ><span
+                                          ><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span
+                                        ></a
+                                      >
+                                      <p
                                         style="font-size:17px;line-height:24px;margin-top:0;margin-bottom:22px;font-weight:400">
                                         Here&#x27;s how to stay in the loop, get
                                         help, or get involved:
@@ -247,6 +279,16 @@ spec:
     Hey {{.UserName}}, welcome to Datum! We're glad you're here.
     
     Datum is building for a future that is evolving in front of our eyes, so we're shipping updates all the time. We're also serious about making improvements based on feedback, so if you've got some for us (good, bad, ugly) we'd love to have it.
+    
+    A few things to try first:
+    
+    Spin up a Compute instance — containers or MicroVMs, your choice
+    
+    Create a Galactic VPC network to connect your services privately
+    
+    Install datumctl, our CLI, or point an agent at the Datum MCP server
+    
+    Read the docs https://docs.datum.net
     
     Here's how to stay in the loop, get help, or get involved:
     
