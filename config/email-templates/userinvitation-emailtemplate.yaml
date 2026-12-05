@@ -115,14 +115,14 @@ spec:
                                         just reply to this email or visit us on<!-- -->
                                         <a
                                           href="https://link.datum.net/discord"
-                                          style="color:rgb(191,149,149);text-decoration-line:underline"
+                                          style="color:rgb(156,121,121);text-decoration-line:underline"
                                           target="_blank"
                                           >Discord</a
                                         >.
                                       </p>
                                       <a
                                         href="https://cloud.datum.net/invitation/{{.UserInvitationName}}/accept"
-                                        style="line-height:20px;text-decoration:none;display:block;max-width:100%;mso-padding-alt:0px;border-radius:4px;font-weight:600;text-align:center;text-decoration-line:none;border-style:solid;border-width:1px;background-color:rgb(191,149,149);color:rgb(255,255,255);border-color:rgb(191,149,149);padding-right:24px;padding-left:24px;padding-bottom:14px;padding-top:14px;font-size:16px;margin-top:36px;margin-bottom:32px"
+                                        style="line-height:20px;text-decoration:none;display:block;max-width:100%;mso-padding-alt:0px;border-radius:4px;font-weight:600;text-align:center;text-decoration-line:none;border-style:solid;border-width:1px;background-color:rgb(156,121,121);color:rgb(255,255,255);border-color:rgb(156,121,121);padding-right:24px;padding-left:24px;padding-bottom:14px;padding-top:14px;font-size:16px;margin-top:36px;margin-bottom:32px"
                                         target="_blank"
                                         ><span
                                           ><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span
@@ -139,7 +139,7 @@ spec:
                                         into your browser:<!-- -->
                                         <a
                                           href="https://cloud.datum.net/invitation/{{.UserInvitationName}}/accept"
-                                          style="color:rgb(191,149,149);text-decoration-line:underline"
+                                          style="color:rgb(156,121,121);text-decoration-line:underline"
                                           target="_blank"
                                           >https://cloud.datum.net/invitation/<!-- -->{{.UserInvitationName}}<!-- -->/accept</a
                                         >
@@ -195,7 +195,7 @@ spec:
                                   infrastructure for AI at<!-- -->
                                   <a
                                     href="https://datum.net"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >datum.net</a
                                   >
@@ -204,17 +204,17 @@ spec:
                                   style="font-size:14px;line-height:20px;margin:0;margin-top:24px;margin-bottom:24px;margin-left:0;margin-right:0">
                                   <a
                                     href="https://www.datum.net/legal/terms"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Terms of Service</a
                                   >   |   <a
                                     href="https://www.datum.net/legal/privacy"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Privacy Policy</a
                                   >   |   <a
                                     href="https://www.datum.net/legal/aup"
-                                    style="color:rgb(191,149,149);text-decoration-line:underline"
+                                    style="color:rgb(156,121,121);text-decoration-line:underline"
                                     target="_blank"
                                     >Acceptable Use Policy</a
                                   >

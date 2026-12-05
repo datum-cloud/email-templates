@@ -25,7 +25,7 @@ export const emailTailwindConfig: TailwindConfig = {
           'pearl-gray': '#efefed',
           'green-dark': '#4d6356',
           'warm-white': '#f5f5f3',
-          'canyon-clay': '#BF9595',
+          'canyon-clay': '#9C7979',
         },
       },
       fontSize: {
