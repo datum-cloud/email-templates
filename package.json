@@ -24,7 +24,7 @@
   "dependencies": {
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-email": "6.11.18",
+    "react-email": "6.11.19",
     "web-streams-polyfill": "^4.3.0"
   },
   "devDependencies": {
