@@ -13,140 +13,23 @@
 
 const fs = require('fs');
 const path = require('path');
+const {
+  ROOT,
+  extractSubjectFromHtml,
+  inferVariables,
+  listTopLevelEmailTsx,
+  loadTemplate,
+  replacePlaceholders,
+} = require('./lib/template-source');
 
-const ROOT = path.resolve(__dirname, '..');
-const EMAILS_DIR = path.join(ROOT, 'emails');
-const OUT_HTML_DIR = path.join(ROOT, 'out-html');
-const OUT_TEXT_DIR = path.join(ROOT, 'out-text');
 const OUT_YAML_DIR = path.join(ROOT, 'out-yaml');
 const BUNDLE_DIR = path.join(ROOT, 'config', 'email-templates');
-
-function readFileSafe(p) {
-  try {
-    return fs.readFileSync(p, 'utf8');
-  } catch {
-    return null;
-  }
-}
 
 function ensureDir(p) {
   if (!fs.existsSync(p)) fs.mkdirSync(p, { recursive: true });
 }
 
-function listTopLevelEmailTsx() {
-  const entries = fs.readdirSync(EMAILS_DIR, { withFileTypes: true });
-  return entries
-    .filter(
-      (e) =>
-        e.isFile() &&
-        e.name.endsWith('.tsx') &&
-        e.name !== 'index.ts' &&
-        // skip folders like components/, layouts/, config/
-        true,
-    )
-    .map((e) => path.join(EMAILS_DIR, e.name));
-}
-
-function extractPreviewProps(tsxContent) {
-  // Match: Something.PreviewProps = { ... } as SomethingProps;
-  const re = /\.PreviewProps\s*=\s*\{([\s\S]*?)\}\s*as\s*[A-Za-z0-9_]+\s*;/m;
-  const m = tsxContent.match(re);
-  if (!m) return {};
-  const body = m[1];
-  const props = {};
-  // Capture key: 'value' or "value"
-  const kvRe = /(\w+)\s*:\s*(["'])([\s\S]*?)\2\s*,?/g;
-  let km;
-  while ((km = kvRe.exec(body)) !== null) {
-    const key = km[1];
-    const val = km[3];
-    props[key] = val;
-  }
-  return props;
-}
-
-function extractExplicitSubject(tsxContent) {
-  // Matches: Component.Subject = "...";
-  const re = /\.[Ss]ubject\s*=\s*(["'])([\s\S]*?)\1\s*;/m;
-  const m = tsxContent.match(re);
-  return m ? m[2].trim() : null;
-}
-
-function extractOptionalVariables(tsxContent) {
-  // Matches: Component.OptionalVariables = ['PasskeyName'];
-  //
-  // Escape hatch for a variable that IS rendered but MAY be absent at send time.
-  // Without it, `required` below is inferred purely from whether the variable is
-  // referenced in both bodies — and milo rejects an Email CR that omits a
-  // required variable at admission (pkg/email/templating/emailvalidator.go,
-  // ValidateEmailVariables), so an inferred-required optional field turns every
-  // degraded send into no send at all. Pair this with a Go `{{if .Name}}` guard
-  // around the markup, or an absent value renders as blank/`<no value>`.
-  const re = /\.OptionalVariables\s*=\s*\[([\s\S]*?)\]\s*;/m;
-  const m = tsxContent.match(re);
-  if (!m) return new Set();
-  const names = [...m[1].matchAll(/(["'])([A-Za-z][A-Za-z0-9_]*)\1/g)].map(
-    (x) => x[2],
-  );
-  return new Set(names);
-}
-
-function escapeForRegex(literal) {
-  return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function replacePreviewValuesWithPlaceholders(content, previewProps) {
-  let result = content;
-  for (const [key, value] of Object.entries(previewProps)) {
-    if (!value) continue;
-    // Match only the deterministic placeholder token the exporter rendered
-    // in place of this prop's real value (export-emails.ts replaces every
-    // PreviewProps value with its token before rendering, so the literal
-    // value itself never legitimately appears in out-html/out-text).
-    //
-    // Do NOT also match String(value) here: that used to be a second,
-    // defensive pattern, but it is a blind substring replace across the
-    // *entire* rendered document, not scoped to where the prop is actually
-    // used. Any short/numeric preview value that happens to be a substring
-    // of unrelated rendered CSS (a hex-to-rgb color component, a
-    // font-weight, a pixel size, ...) got corrupted into a Go template
-    // placeholder too — e.g. ExpiryMinutes: '15' colliding with the '156' in
-    // Canyon Clay's rgb(156,121,121), breaking the button/link color for
-    // every real send. Several templates carry a stale comment picking a
-    // "collision-free" preview value for exactly this reason; the token
-    // match below is namespaced (`__placeholder_..._`) and can't collide
-    // with incidental content, so no preview value needs to dodge anything.
-    const tokenKey = String(key)
-      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-      .replace(/[^a-zA-Z0-9_]/g, '_')
-      .toLowerCase();
-    const token = `__placeholder_${tokenKey}__`;
-
-    const patterns = [token, token.toUpperCase()];
-    for (const pat of patterns) {
-      const re = new RegExp(escapeForRegex(pat), 'g');
-      result = result.replace(re, `{{.${key}}}`);
-    }
-  }
-  return result;
-}
-
-function extractSubjectFromHtml(html) {
-  // naive: first <h1> or <h2>
-  const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  if (h1) return stripHtml(h1[1]).trim();
-  const h2 = html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
-  if (h2) return stripHtml(h2[1]).trim();
-  // fallback to title-like text
-  return 'Notification';
-}
-
-function stripHtml(s) {
-  return s
-    .replace(/<[^>]+>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+const toGo = (key) => `{{.${key}}}`;
 
 function toMetadataName(baseName) {
   // baseName is like user-invitation -> userinvitationemailtemplate
@@ -237,48 +120,14 @@ function main() {
   const bundleFileNames = [];
   let generated = 0;
   for (const tsxPath of files) {
-    const baseName = path.basename(tsxPath, '.tsx');
-    const htmlPath = path.join(OUT_HTML_DIR, `${baseName}.html`);
-    const textPath = path.join(OUT_TEXT_DIR, `${baseName}.txt`);
-    const tsx = readFileSafe(tsxPath);
-    const html = readFileSafe(htmlPath);
-    const text = readFileSafe(textPath);
+    const template = loadTemplate(tsxPath);
+    if (!template) continue;
+    const { baseName, previewProps, explicitSubject } = template;
 
-    if (!tsx || !html || !text) {
-      console.warn(
-        `Skipping ${baseName}: missing exported html/text or source.`,
-      );
-      continue;
-    }
-
-    const previewProps = extractPreviewProps(tsx);
-    const htmlRepl = replacePreviewValuesWithPlaceholders(html, previewProps);
-    const textRepl = replacePreviewValuesWithPlaceholders(text, previewProps);
-    const explicitSubject = extractExplicitSubject(tsx);
+    const htmlRepl = replacePlaceholders(template.html, previewProps, toGo);
+    const textRepl = replacePlaceholders(template.text, previewProps, toGo);
     const subject = explicitSubject || extractSubjectFromHtml(htmlRepl);
-
-    // Convert PreviewProps to variables format. milo's EmailTemplate
-    // admission webhook rejects any template whose required variable is not
-    // referenced in BOTH htmlBody and textBody (see milo
-    // pkg/email/templating/{html,text}validator.go), and a rejected template
-    // strands Flux on the previous bundle. Variables a template declares but
-    // never renders (declared so producers may still send them) must
-    // therefore be emitted as optional.
-    const optionalVars = extractOptionalVariables(tsx);
-    const variables = Object.keys(previewProps).map((key) => {
-      const ref = `{{.${key}}}`;
-      return {
-        name: key,
-        // Optional by explicit declaration, else inferred: required exactly when
-        // the variable is referenced in BOTH bodies (milo's html/text validators
-        // reject a required variable that either body fails to reference).
-        required:
-          !optionalVars.has(key) &&
-          htmlRepl.includes(ref) &&
-          textRepl.includes(ref),
-        type: 'string',
-      };
-    });
+    const variables = inferVariables(template, htmlRepl, textRepl);
 
     const yaml = generateYaml({
       baseName,
