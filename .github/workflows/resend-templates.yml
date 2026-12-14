@@ -1,0 +1,122 @@
+# Pushes every template to Resend as a hosted template under a stable alias
+# (the template's file name, e.g. `user-welcome`). One Resend account per
+# environment, so the same alias resolves per environment and the Milo
+# EmailTemplate YAML (`spec.providerTemplateRef.id`) stays identical.
+#
+# - Pull requests: dry run only. No secret is read and no Resend call is made;
+#   the job fails when a template cannot be expressed in Resend syntax.
+# - Push to main: pushes to the staging account. Staging's Flux tracks every
+#   main bundle build, so staging Resend moves with it.
+# - workflow_dispatch: push one environment from the selected ref. This is the
+#   only path to the production account for now: a person runs it after a
+#   staging push confirms how Resend handles variable escaping, the `Email`
+#   variable name, and empty fallbacks. Once those hold, a `release:
+#   published` trigger can push production with each release tag.
+#
+# Secrets (repository or environment scoped, full-access Resend API keys;
+# a sending-only key cannot manage templates):
+#   RESEND_STAGING_API_KEY     staging Resend account
+#   RESEND_PRODUCTION_API_KEY  production Resend account
+#
+# The repo is the source of truth: the next push overwrites dashboard edits.
+name: Resend Templates
+
+on:
+  pull_request:
+    paths:
+      - 'emails/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/resend-templates.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'emails/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/resend-templates.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Resend account to push to'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Export templates
+        run: pnpm export:custom
+
+      - name: Unit tests
+        run: node --test scripts/resend-templates.test.js
+
+      - name: Build and validate Resend templates (no network)
+        run: pnpm resend:build
+
+  push:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: resend-${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
+    concurrency:
+      group: resend-templates-${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Export templates
+        run: pnpm export:custom
+
+      - name: Push to Resend
+        env:
+          TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'staging' }}
+          STAGING_KEY: ${{ secrets.RESEND_STAGING_API_KEY }}
+          PRODUCTION_KEY: ${{ secrets.RESEND_PRODUCTION_API_KEY }}
+        run: |
+          case "$TARGET" in
+            staging) RESEND_API_KEY="$STAGING_KEY" ;;
+            production) RESEND_API_KEY="$PRODUCTION_KEY" ;;
+            *) echo "::error::unknown target $TARGET"; exit 1 ;;
+          esac
+          if [ -z "$RESEND_API_KEY" ]; then
+            echo "::error::RESEND_$(echo "$TARGET" | tr a-z A-Z)_API_KEY is not set; nothing was pushed to $TARGET"
+            exit 1
+          fi
+          export RESEND_API_KEY
+          unset STAGING_KEY PRODUCTION_KEY
+          echo "Pushing templates to the $TARGET Resend account"
+          pnpm resend:push

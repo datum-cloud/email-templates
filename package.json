@@ -12,6 +12,8 @@
     "export:custom": "tsx scripts/export-emails.ts",
     "generate:yaml": "node scripts/generate-yaml.js",
     "generate:all": "pnpm export:custom && node scripts/generate-yaml.js",
+    "resend:build": "node scripts/resend-templates.js",
+    "resend:push": "node scripts/resend-templates.js --push",
     "lint": "biome lint ./emails",
     "lint:fix": "biome lint --write ./emails",
     "format": "biome format ./emails",

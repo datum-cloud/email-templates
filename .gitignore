@@ -15,6 +15,7 @@ out-text/
 out-html/
 out-html-preview/
 out-yaml/
+out-resend/
 *.html
 
 # Build outputs

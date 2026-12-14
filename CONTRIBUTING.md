@@ -119,6 +119,22 @@ export default MyEmail;
 - Variables: The generator creates a `variables` section by taking all keys from `.PreviewProps` and marking them as `required: true` with `type: "string"` by default.
 - Pretty HTML: The custom exporter formats HTML using `pretty()` from `@react-email/render` for readability.
 
+## Resend Hosted Templates
+
+`scripts/resend-templates.js` builds a Resend hosted template from the same export, under a stable alias equal to the file name (`user-welcome.tsx` → `user-welcome`):
+
+- Placeholders become Resend variables: `{{{UserName}}}` in the HTML, text, and subject.
+- Variables match the EmailTemplate `variables:` block one for one. A required variable has no fallback, so Resend refuses a send that omits it. An optional variable gets an empty fallback.
+- Resend templates have no logic. A Go `{{if}}`, `{{range}}`, or any other `{{` that is not a declared variable fails the build. Show a row unconditionally and have the producer send `""` instead (see `user-passkey-added.tsx`).
+- `Component.ResendTemplate = true;` adds `spec.providerTemplateRef.id: <alias>` to that template's EmailTemplate. Once milo and resend-provider support the field, this switches the template from inline rendering to the Resend template. The inline bodies stay as the generic path and the rollback.
+
+```bash
+pnpm export:custom && pnpm resend:build   # dry run: validate and write out-resend/*.json, no network
+RESEND_API_KEY=... pnpm resend:push       # create or update, then publish, in one Resend account
+```
+
+CI (`.github/workflows/resend-templates.yml`) runs the dry run on pull requests, pushes to the staging account on merge to `main`, and pushes to the production account only when someone runs it by hand (`workflow_dispatch`). The repo is the source of truth: a push overwrites dashboard edits.
+
 If you need to override props for a preview/export, pass JSON to the custom exporter:
 
 ```bash
