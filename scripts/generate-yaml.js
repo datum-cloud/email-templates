@@ -47,13 +47,28 @@ function wrapYamlBlock(label, content, indent = '  ') {
   return `${indent}${label}: |\n${indented}\n`;
 }
 
-function generateYaml({ baseName, subject, html, text, variables = [] }) {
+function generateYaml({
+  baseName,
+  subject,
+  html,
+  text,
+  variables = [],
+  providerTemplateRef,
+}) {
   const parts = [];
   parts.push('apiVersion: notification.miloapis.com/v1alpha1');
   parts.push('kind: EmailTemplate');
   parts.push('metadata:');
   parts.push(`  name: ${toMetadataName(baseName)}`);
   parts.push('spec:');
+  if (providerTemplateRef) {
+    // Opted in with `Component.ResendTemplate = true`: resend-provider sends
+    // the Resend hosted template with this alias instead of rendering the
+    // inline bodies below. The inline bodies stay as the generic/OSS path and
+    // the rollback (delete the opt-in to return to inline rendering).
+    parts.push('  providerTemplateRef:');
+    parts.push(`    id: "${providerTemplateRef}"`);
+  }
   parts.push(`  subject: "${subject.replace(/"/g, '\\"')}"`);
   parts.push(wrapYamlBlock('htmlBody', html));
   parts.push(wrapYamlBlock('textBody', text));
@@ -135,6 +150,7 @@ function main() {
       html: htmlRepl,
       text: textRepl,
       variables,
+      providerTemplateRef: template.resendTemplate ? template.alias : undefined,
     });
     const fileName = `${baseName.replace(/-/g, '')}-emailtemplate.yaml`;
     const outPath = path.join(OUT_YAML_DIR, fileName);

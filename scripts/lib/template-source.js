@@ -4,7 +4,7 @@
    - scripts/resend-templates.js -> Resend hosted templates (Resend syntax)
 
  Both read emails/*.tsx for the literal PreviewProps object and the static
- `.Subject` / `.OptionalVariables` declarations, then swap
+ `.Subject` / `.OptionalVariables` / `.ResendTemplate` declarations, then swap
  the placeholder tokens that scripts/export-emails.ts rendered into
  out-html/ and out-text/. Keeping this in one module means the variable list
  and the required/optional decision cannot drift between the two outputs.
@@ -74,6 +74,17 @@ function extractOptionalVariables(tsxContent) {
     (x) => x[2],
   );
   return new Set(names);
+}
+
+function extractResendTemplateOptIn(tsxContent) {
+  // Matches: Component.ResendTemplate = true;
+  //
+  // Opt-in, per template, for emitting `spec.providerTemplateRef` into the
+  // Milo EmailTemplate. Once milo and resend-provider support the field,
+  // adding it switches that template from inline rendering to the Resend
+  // hosted template, so it is the rollout switch and must stay per template.
+  // The Resend template itself is pushed for every template regardless.
+  return /\.ResendTemplate\s*=\s*true\s*;/m.test(tsxContent);
 }
 
 function placeholderToken(key) {
@@ -152,6 +163,7 @@ function loadTemplate(tsxPath) {
     previewProps: extractPreviewProps(tsx),
     explicitSubject: extractExplicitSubject(tsx),
     optionalVars: extractOptionalVariables(tsx),
+    resendTemplate: extractResendTemplateOptIn(tsx),
   };
 }
 
