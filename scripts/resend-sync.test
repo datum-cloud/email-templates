@@ -1,0 +1,440 @@
+#!/usr/bin/env node
+// Tests for scripts/resend-sync against an in-memory fake of the Resend
+// templates API. No real Resend calls are made.
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { run } = require(path.join(__dirname, 'resend-sync'));
+
+const SRC_KEY = 're_src_secret_123';
+const DST_KEY = 're_dst_secret_456';
+const ENV = { RESEND_SRC_KEY: SRC_KEY, RESEND_DST_KEY: DST_KEY };
+const BASE_ARGS = [
+  '--from-key-env',
+  'RESEND_SRC_KEY',
+  '--to-key-env',
+  'RESEND_DST_KEY',
+];
+
+function template(overrides) {
+  return {
+    object: 'template',
+    id: `tpl_${overrides.alias || overrides.name}`,
+    name: 'Welcome',
+    alias: 'welcome',
+    status: 'published',
+    has_unpublished_versions: false,
+    subject: 'Welcome to Datum',
+    from: 'Datum <hello@example.com>',
+    reply_to: null,
+    html: '<p>Hi {{{NAME}}}</p>',
+    text: 'Hi {{{NAME}}}',
+    variables: [
+      { id: 'v1', key: 'NAME', type: 'string', fallback_value: 'there' },
+    ],
+    ...overrides,
+  };
+}
+
+function jsonResponse(status, body, headers = {}) {
+  const h = new Map(Object.entries(headers));
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: '',
+    headers: { get: (k) => h.get(k.toLowerCase()) ?? null },
+    text: async () => (body == null ? '' : JSON.stringify(body)),
+  };
+}
+
+// A fake Resend: one template store per API key. `hooks.before(req)` may
+// return a response to short-circuit a request (errors, rate limits).
+function fakeResend(accounts, hooks = {}) {
+  const calls = [];
+  let nextId = 1;
+  const fetch = async (url, init) => {
+    const u = new URL(url);
+    const key = init.headers.Authorization.replace('Bearer ', '');
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    const req = { method: init.method, path: u.pathname, key, body, init };
+    calls.push(req);
+    const early = hooks.before?.(req);
+    if (early) return early;
+    const store = accounts[key];
+    if (!store) {
+      return jsonResponse(400, {
+        name: 'validation_error',
+        message: 'API key is invalid',
+      });
+    }
+    const find = (idOrAlias) =>
+      store.find((t) => t.id === idOrAlias || t.alias === idOrAlias);
+    const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    if (req.method === 'GET' && parts.length === 1) {
+      return jsonResponse(200, {
+        object: 'list',
+        has_more: false,
+        data: store.map(({ id, name, alias, status }) => ({
+          id,
+          name,
+          alias,
+          status,
+        })),
+      });
+    }
+    if (req.method === 'GET' && parts.length === 2) {
+      const t = find(parts[1]);
+      return t
+        ? jsonResponse(200, t)
+        : jsonResponse(404, { name: 'not_found', message: 'not found' });
+    }
+    if (req.method === 'POST' && parts.length === 1) {
+      const t = {
+        object: 'template',
+        id: `new_${nextId++}`,
+        status: 'draft',
+        has_unpublished_versions: true,
+        reply_to: null,
+        text: null,
+        variables: [],
+        ...body,
+      };
+      store.push(t);
+      return jsonResponse(201, { id: t.id, object: 'template' });
+    }
+    if (req.method === 'PATCH' && parts.length === 2) {
+      const t = find(parts[1]);
+      Object.assign(t, body, { has_unpublished_versions: true });
+      return jsonResponse(200, { id: t.id, object: 'template' });
+    }
+    if (req.method === 'POST' && parts[2] === 'publish') {
+      const t = find(parts[1]);
+      Object.assign(t, {
+        status: 'published',
+        has_unpublished_versions: false,
+      });
+      return jsonResponse(200, { id: t.id, object: 'template' });
+    }
+    return jsonResponse(404, { name: 'not_found', message: 'no route' });
+  };
+  const writes = () =>
+    calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`);
+  return { fetch, calls, writes };
+}
+
+async function sync(fake, args = [], env = ENV) {
+  const stdout = [];
+  const stderr = [];
+  const code = await run([...BASE_ARGS, ...args], {
+    env,
+    fetch: fake.fetch,
+    sleep: async () => {},
+    minIntervalMs: 0,
+    stdout: (s) => stdout.push(s),
+    stderr: (s) => stderr.push(s),
+  });
+  const all = [...stdout, ...stderr].join('\n');
+  assert.ok(!all.includes(SRC_KEY), 'source key leaked into output');
+  assert.ok(!all.includes(DST_KEY), 'destination key leaked into output');
+  return { code, out: stdout.join('\n'), err: stderr.join('\n') };
+}
+
+test('creates a template missing from the destination, then publishes it', async () => {
+  const dst = [];
+  const fake = fakeResend({
+    [SRC_KEY]: [template({ reply_to: 'support@example.com' })],
+    [DST_KEY]: dst,
+  });
+  const { code, out } = await sync(fake, ['--apply']);
+  assert.equal(code, 0);
+  assert.match(out, /create\s+welcome/);
+  assert.deepEqual(fake.writes(), [
+    'POST /templates',
+    'POST /templates/new_1/publish',
+  ]);
+  const created = fake.calls.find((c) => c.method === 'POST').body;
+  assert.deepEqual(created, {
+    alias: 'welcome',
+    name: 'Welcome',
+    html: '<p>Hi {{{NAME}}}</p>',
+    subject: 'Welcome to Datum',
+    from: 'Datum <hello@example.com>',
+    reply_to: ['support@example.com'],
+    text: 'Hi {{{NAME}}}',
+    variables: [{ key: 'NAME', type: 'string', fallback_value: 'there' }],
+  });
+  assert.equal(dst[0].status, 'published');
+});
+
+test('updates only the fields that differ, matching by alias', async () => {
+  const fake = fakeResend({
+    [SRC_KEY]: [template({ id: 'src_1', subject: 'New subject' })],
+    [DST_KEY]: [
+      template({
+        id: 'dst_9',
+        variables: [{ key: 'NAME', type: 'string', fallback_value: 'friend' }],
+      }),
+    ],
+  });
+  const { code, out } = await sync(fake, ['--apply']);
+  assert.equal(code, 0);
+  assert.match(out, /update\s+welcome \(subject, variables\)/);
+  assert.deepEqual(fake.writes(), [
+    'PATCH /templates/dst_9',
+    'POST /templates/dst_9/publish',
+  ]);
+  assert.deepEqual(fake.calls.find((c) => c.method === 'PATCH').body, {
+    subject: 'New subject',
+    variables: [{ key: 'NAME', type: 'string', fallback_value: 'there' }],
+  });
+});
+
+test('leaves an identical, published template alone', async () => {
+  const fake = fakeResend({
+    [SRC_KEY]: [template({ id: 'src_1', reply_to: ['a@example.com'] })],
+    // Same content in a different but equivalent shape.
+    [DST_KEY]: [template({ id: 'dst_1', reply_to: 'a@example.com' })],
+  });
+  const { code, out } = await sync(fake, ['--apply']);
+  assert.equal(code, 0);
+  assert.match(out, /unchanged\s+welcome/);
+  assert.deepEqual(fake.writes(), []);
+});
+
+test('skips a source template with no alias, with a warning', async () => {
+  const fake = fakeResend({
+    [SRC_KEY]: [template({ id: 'src_x', alias: null, name: 'Scratch' })],
+    [DST_KEY]: [],
+  });
+  const { code, out, err } = await sync(fake, ['--apply']);
+  assert.equal(code, 0);
+  assert.match(out, /skip\s+"Scratch" \(src_x\): no alias/);
+  assert.match(err, /warning: skipping "Scratch"/);
+  assert.deepEqual(fake.writes(), []);
+});
+
+test('stops with a clear error when a key is sending-only', async () => {
+  const fake = fakeResend(
+    { [SRC_KEY]: [template({})], [DST_KEY]: [] },
+    {
+      before: (req) =>
+        req.key === DST_KEY
+          ? jsonResponse(401, {
+              name: 'restricted_api_key',
+              message: 'This API key is restricted to only send emails.',
+            })
+          : null,
+    },
+  );
+  const { code, err } = await sync(fake, ['--apply']);
+  assert.equal(code, 2);
+  assert.match(
+    err,
+    /key in RESEND_DST_KEY is restricted to sending emails; template sync needs a full-access key/,
+  );
+  assert.deepEqual(fake.writes(), []);
+});
+
+test('continues past a failed template and exits non-zero with a summary', async () => {
+  const fake = fakeResend(
+    {
+      [SRC_KEY]: [
+        template({ id: 's1', alias: 'aaa', name: 'A' }),
+        template({ id: 's2', alias: 'bbb', name: 'B' }),
+      ],
+      [DST_KEY]: [],
+    },
+    {
+      before: (req) =>
+        req.method === 'POST' && req.body?.alias === 'aaa'
+          ? jsonResponse(422, {
+              name: 'validation_error',
+              message: 'html is invalid',
+            })
+          : null,
+    },
+  );
+  const { code, out, err } = await sync(fake, ['--apply']);
+  assert.equal(code, 1);
+  assert.match(out, /failed\s+aaa: .*html is invalid/);
+  assert.match(out, /Summary: 1 create, 1 failed/);
+  assert.match(err, /failed: aaa/);
+  assert.deepEqual(fake.writes(), [
+    'POST /templates',
+    'POST /templates',
+    'POST /templates/new_1/publish',
+  ]);
+});
+
+test('dry run prints the plan and writes nothing', async () => {
+  const fake = fakeResend({
+    [SRC_KEY]: [
+      template({ id: 's1', alias: 'new-one', name: 'New' }),
+      template({ id: 's2', alias: 'welcome', html: '<p>changed</p>' }),
+      template({ id: 's3', alias: null, name: 'Scratch' }),
+    ],
+    [DST_KEY]: [template({ id: 'd2', alias: 'welcome' })],
+  });
+  const { code, out } = await sync(fake);
+  assert.equal(code, 0);
+  assert.match(out, /Plan \(dry run\)/);
+  assert.match(out, /create\s+new-one/);
+  assert.match(out, /update\s+welcome \(html\)/);
+  assert.match(out, /skip\s+"Scratch"/);
+  assert.match(out, /nothing was written/);
+  assert.deepEqual(fake.writes(), []);
+});
+
+test('--only limits the run to the named aliases', async () => {
+  const fake = fakeResend({
+    [SRC_KEY]: [
+      template({ id: 's1', alias: 'aaa', name: 'A' }),
+      template({ id: 's2', alias: 'bbb', name: 'B' }),
+    ],
+    [DST_KEY]: [],
+  });
+  const { code, out } = await sync(fake, ['--only', 'bbb', '--apply']);
+  assert.equal(code, 0);
+  assert.doesNotMatch(out, /aaa/);
+  assert.equal(fake.calls.find((c) => c.method === 'POST').body.alias, 'bbb');
+});
+
+test('retries a rate-limited request, honouring retry-after', async () => {
+  let limited = 0;
+  const slept = [];
+  const fake = fakeResend(
+    { [SRC_KEY]: [template({})], [DST_KEY]: [] },
+    {
+      before: (req) =>
+        req.method === 'POST' && !req.path.endsWith('publish') && limited++ < 2
+          ? jsonResponse(
+              429,
+              { name: 'rate_limit_exceeded', message: 'Too many requests.' },
+              { 'retry-after': '1' },
+            )
+          : null,
+    },
+  );
+  const code = await run([...BASE_ARGS, '--apply'], {
+    env: ENV,
+    fetch: fake.fetch,
+    sleep: async (ms) => slept.push(ms),
+    minIntervalMs: 0,
+    stdout: () => {},
+    stderr: () => {},
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(slept, [1000, 1000]);
+  assert.deepEqual(fake.writes(), [
+    'POST /templates',
+    'POST /templates',
+    'POST /templates',
+    'POST /templates/new_1/publish',
+  ]);
+});
+
+test('refuses keys passed as arguments and missing env vars', async () => {
+  const fake = fakeResend({});
+  const asArg = await sync(fake, ['re_abc'], ENV);
+  assert.equal(asArg.code, 2);
+  assert.match(asArg.err, /not accepted as arguments/);
+  const missing = await sync(fake, [], { RESEND_SRC_KEY: SRC_KEY });
+  assert.equal(missing.code, 2);
+  assert.match(missing.err, /RESEND_DST_KEY is not set/);
+  assert.equal(fake.calls.length, 0);
+});
+
+test('sends a User-Agent and never puts the key anywhere but the auth header', async () => {
+  const fake = fakeResend({ [SRC_KEY]: [template({})], [DST_KEY]: [] });
+  await sync(fake, ['--apply']);
+  for (const c of fake.calls) {
+    assert.ok(c.init.headers['User-Agent']);
+    assert.ok(!c.path.includes('re_'));
+    assert.ok(!(c.init.body || '').includes(SRC_KEY));
+  }
+});
+
+test('skips a source template with unpublished changes unless --include-drafts', async () => {
+  const accounts = () => ({
+    [SRC_KEY]: [template({ has_unpublished_versions: true })],
+    [DST_KEY]: [],
+  });
+  const fake = fakeResend(accounts());
+  const skipped = await sync(fake, ['--apply']);
+  assert.equal(skipped.code, 0);
+  assert.match(skipped.out, /skip\s+welcome: source has unpublished changes/);
+  assert.match(skipped.out, /--include-drafts/);
+  assert.deepEqual(fake.writes(), []);
+
+  const fake2 = fakeResend(accounts());
+  const included = await sync(fake2, ['--apply', '--include-drafts']);
+  assert.equal(included.code, 0);
+  assert.match(included.out, /create\s+welcome/);
+  assert.match(included.out, /latest draft is what gets copied/);
+  assert.deepEqual(fake2.writes(), [
+    'POST /templates',
+    'POST /templates/new_1/publish',
+  ]);
+});
+
+test('clears fields the source emptied with empty values, not null', async () => {
+  const dst = [
+    template({ id: 'd1', subject: 'Old', reply_to: ['a@example.com'] }),
+  ];
+  const fake = fakeResend({
+    [SRC_KEY]: [template({ id: 's1', subject: '', reply_to: null })],
+    [DST_KEY]: dst,
+  });
+  const { code, out } = await sync(fake, ['--apply']);
+  assert.equal(code, 0);
+  assert.match(out, /update\s+welcome \(subject, reply_to\)/);
+  assert.deepEqual(fake.calls.find((c) => c.method === 'PATCH').body, {
+    subject: '',
+    reply_to: [],
+  });
+  // A second run sees the cleared destination as unchanged.
+  const again = await sync(fake, ['--apply']);
+  assert.match(again.out, /unchanged\s+welcome/);
+});
+
+test('a create whose response was lost is found by alias and published', async () => {
+  const fake = fakeResend({ [SRC_KEY]: [template({})], [DST_KEY]: [] });
+  const realFetch = fake.fetch;
+  let first = true;
+  fake.fetch = async (url, init) => {
+    const res = await realFetch(url, init);
+    if (init.method === 'POST' && url.endsWith('/templates') && first) {
+      // The create landed, but the caller sees a server error.
+      first = false;
+      return jsonResponse(502, {
+        name: 'application_error',
+        message: 'bad gateway',
+      });
+    }
+    return res;
+  };
+  const { code, out } = await sync(fake, ['--apply']);
+  assert.equal(code, 0, out);
+  assert.deepEqual(fake.writes(), [
+    'POST /templates',
+    'POST /templates/new_1/publish',
+  ]);
+});
+
+test('a failed create with nothing behind it is reported, not retried', async () => {
+  const fake = fakeResend(
+    { [SRC_KEY]: [template({})], [DST_KEY]: [] },
+    {
+      before: (req) =>
+        req.method === 'POST' && req.path === '/templates'
+          ? jsonResponse(503, { name: 'service_unavailable', message: 'down' })
+          : null,
+    },
+  );
+  const { code, out } = await sync(fake, ['--apply']);
+  assert.equal(code, 1);
+  assert.match(out, /failed\s+welcome: .*503/);
+  assert.deepEqual(fake.writes(), ['POST /templates']);
+});

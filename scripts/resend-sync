@@ -1,0 +1,574 @@
+#!/usr/bin/env node
+// Copies Resend hosted templates from one Resend account to another,
+// matching by alias. Dry run by default; --apply writes and publishes.
+// See the "Syncing Resend templates between accounts" section of README.md.
+'use strict';
+
+const API_BASE = 'https://api.resend.com';
+const USER_AGENT = 'datum-email-templates-resend-sync';
+// Resend allows 10 requests per second per team by default. Each client
+// spaces its own requests to stay under that, and 429s are retried.
+const DEFAULT_MIN_INTERVAL_MS = 120;
+const MAX_RETRIES = 5;
+
+const USAGE = `usage: scripts/resend-sync --from-key-env <VAR> --to-key-env <VAR> [--only <alias>]... [--apply]
+
+  --from-key-env <VAR>  environment variable holding the source account's full-access API key
+  --to-key-env <VAR>    environment variable holding the destination account's full-access API key
+  --only <alias>        sync only this alias (repeat, or separate with commas)
+  --include-drafts      also copy source templates that have unpublished changes
+                        (their latest draft is copied and published); skipped by default
+  --apply               write to the destination; without it, only the plan is printed
+
+Keys are read from the environment only. They are never accepted as arguments or printed.`;
+
+class UsageError extends Error {}
+
+// An error that makes every later call fail too (bad or restricted key),
+// so the run stops instead of reporting the same failure per template.
+class FatalError extends Error {}
+
+class ApiError extends Error {
+  constructor(message, status, name) {
+    super(message);
+    this.status = status;
+    this.apiName = name;
+  }
+}
+
+function parseArgs(argv) {
+  const opts = { only: [], apply: false, includeDrafts: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (v === undefined || v.startsWith('--')) {
+        throw new UsageError(`${arg} needs a value`);
+      }
+      return v;
+    };
+    switch (arg) {
+      case '--from-key-env':
+        opts.fromKeyEnv = value();
+        break;
+      case '--to-key-env':
+        opts.toKeyEnv = value();
+        break;
+      case '--only':
+        opts.only.push(
+          ...value()
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+        );
+        break;
+      case '--apply':
+        opts.apply = true;
+        break;
+      case '--include-drafts':
+        opts.includeDrafts = true;
+        break;
+      case '-h':
+      case '--help':
+        opts.help = true;
+        break;
+      default:
+        if (arg.startsWith('re_')) {
+          throw new UsageError(
+            'API keys are not accepted as arguments; put the key in an environment variable and pass its name',
+          );
+        }
+        throw new UsageError(`unknown argument: ${arg}`);
+    }
+  }
+  if (opts.help) return opts;
+  if (!opts.fromKeyEnv || !opts.toKeyEnv) {
+    throw new UsageError('--from-key-env and --to-key-env are both required');
+  }
+  return opts;
+}
+
+function readKey(env, name) {
+  const key = env[name];
+  if (!key) {
+    throw new UsageError(`environment variable ${name} is not set or empty`);
+  }
+  return key;
+}
+
+class ResendClient {
+  constructor({ key, keyEnv, fetch, sleep, now, minIntervalMs, log }) {
+    this.key = key;
+    this.keyEnv = keyEnv;
+    this.fetch = fetch;
+    this.sleep = sleep;
+    this.now = now;
+    this.minIntervalMs = minIntervalMs;
+    this.log = log;
+    this.lastRequestAt = Number.NEGATIVE_INFINITY;
+  }
+
+  // retryUnsafe: false means only a 429 is retried. Used for create, where a
+  // lost response may mean the template was created anyway.
+  async request(method, path, body, { retryUnsafe = true } = {}) {
+    for (let attempt = 0; ; attempt++) {
+      const wait = this.lastRequestAt + this.minIntervalMs - this.now();
+      if (wait > 0) await this.sleep(wait);
+      this.lastRequestAt = this.now();
+
+      let res;
+      try {
+        res = await this.fetch(`${API_BASE}${path}`, {
+          method,
+          headers: {
+            Authorization: `Bearer ${this.key}`,
+            'User-Agent': USER_AGENT,
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+      } catch (err) {
+        if (retryUnsafe && attempt < MAX_RETRIES) {
+          const delay = backoff(attempt);
+          this.log(
+            `  network error on ${method} ${path} (${err.message}); retrying in ${delay}ms`,
+          );
+          await this.sleep(delay);
+          continue;
+        }
+        throw new ApiError(`${method} ${path}: ${err.message}`, 0, 'network');
+      }
+
+      const text = await res.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = null;
+      }
+      if (res.ok) return data;
+
+      const name = data?.name;
+      const message = data?.message || text || res.statusText || 'no body';
+      const retryable =
+        res.status === 429 || (retryUnsafe && res.status >= 500);
+      const quota = res.status === 429 && /quota/.test(name || '');
+      if (retryable && !quota && attempt < MAX_RETRIES) {
+        const delay = retryAfterMs(res.headers) ?? backoff(attempt);
+        const why =
+          res.status === 429 ? 'rate limited' : `server error ${res.status}`;
+        this.log(`  ${why} on ${method} ${path}; retrying in ${delay}ms`);
+        await this.sleep(delay);
+        continue;
+      }
+      if (res.status === 429) {
+        throw new ApiError(
+          `${method} ${path}: still rate limited after ${MAX_RETRIES} retries (${message})`,
+          429,
+          name,
+        );
+      }
+      if (name === 'restricted_api_key' && /send/i.test(message)) {
+        throw new FatalError(
+          `the key in ${this.keyEnv} is restricted to sending emails; template sync needs a full-access key`,
+        );
+      }
+      if (
+        [
+          'missing_api_key',
+          'restricted_api_key',
+          'suspended_api_key',
+          'invalid_permission',
+        ].includes(name) ||
+        res.status === 401 ||
+        (name === 'validation_error' && /api key/i.test(message))
+      ) {
+        throw new FatalError(
+          `Resend rejected the key in ${this.keyEnv}: ${message} (${name || res.status})`,
+        );
+      }
+      throw new ApiError(
+        `${method} ${path}: ${res.status} ${name || ''} ${message}`.replace(
+          /\s+/g,
+          ' ',
+        ),
+        res.status,
+        name,
+      );
+    }
+  }
+
+  async listTemplates() {
+    const all = [];
+    let after;
+    for (;;) {
+      const q = new URLSearchParams({ limit: '100' });
+      if (after) q.set('after', after);
+      const page = await this.request('GET', `/templates?${q}`);
+      const data = page?.data || [];
+      all.push(...data);
+      if (!page?.has_more || data.length === 0) return all;
+      after = data[data.length - 1].id;
+    }
+  }
+
+  getTemplate(idOrAlias) {
+    return this.request('GET', `/templates/${encodeURIComponent(idOrAlias)}`);
+  }
+
+  createTemplate(body) {
+    return this.request('POST', '/templates', body, { retryUnsafe: false });
+  }
+
+  updateTemplate(id, body) {
+    return this.request('PATCH', `/templates/${encodeURIComponent(id)}`, body);
+  }
+
+  publishTemplate(id) {
+    return this.request(
+      'POST',
+      `/templates/${encodeURIComponent(id)}/publish`,
+    );
+  }
+}
+
+function backoff(attempt) {
+  return Math.min(500 * 2 ** attempt, 8000);
+}
+
+function retryAfterMs(headers) {
+  const raw = headers?.get?.('retry-after') ?? headers?.get?.('ratelimit-reset');
+  if (raw == null) return null;
+  const seconds = Number(raw);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  return Math.ceil(seconds * 1000);
+}
+
+// The fields copied from source to destination, in the shape the
+// create/update endpoints accept.
+const FIELDS = [
+  'name',
+  'subject',
+  'from',
+  'reply_to',
+  'html',
+  'text',
+  'variables',
+];
+
+function normalizeReplyTo(v) {
+  if (v == null || v === '') return null;
+  const list = (Array.isArray(v) ? v : [v]).filter(Boolean);
+  return list.length ? list : null;
+}
+
+function normalizeVariables(vars) {
+  return (vars || [])
+    .map((v) => {
+      const out = { key: v.key, type: v.type };
+      if (v.fallback_value != null) out.fallback_value = v.fallback_value;
+      return out;
+    })
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
+function payloadFrom(template) {
+  return {
+    name: template.name,
+    subject: template.subject || null,
+    from: template.from || null,
+    reply_to: normalizeReplyTo(template.reply_to),
+    html: template.html ?? '',
+    text: template.text ?? null,
+    variables: normalizeVariables(template.variables),
+  };
+}
+
+function diffFields(src, dst) {
+  const a = payloadFrom(src);
+  const b = payloadFrom(dst);
+  return FIELDS.filter((f) => JSON.stringify(a[f]) !== JSON.stringify(b[f]));
+}
+
+function createBody(src) {
+  const p = payloadFrom(src);
+  const body = { alias: src.alias, name: p.name, html: p.html };
+  for (const f of ['subject', 'from', 'reply_to', 'text']) {
+    if (p[f] != null) body[f] = p[f];
+  }
+  if (p.variables.length) body.variables = p.variables;
+  return body;
+}
+
+function updateBody(src, fields) {
+  const p = payloadFrom(src);
+  const body = {};
+  for (const f of fields) {
+    // Clear a field with an empty value rather than null, which an update may
+    // ignore. For text, an empty string also stops Resend generating one.
+    if (p[f] == null) {
+      body[f] = f === 'reply_to' ? [] : '';
+    } else {
+      body[f] = p[f];
+    }
+  }
+  return body;
+}
+
+function isPublished(t) {
+  return t.status === 'published' && !t.has_unpublished_versions;
+}
+
+// Decides what to do for one source template, reading the destination copy
+// if there is one. Makes no writes.
+async function planOne({ summary, src, dst, dstByAlias, includeDrafts }) {
+  const label = summary.alias || `"${summary.name}" (${summary.id})`;
+  if (!summary.alias) {
+    return { action: 'skip', label, reason: 'no alias' };
+  }
+  const full = await src.getTemplate(summary.id);
+  const warnings = [];
+  if (!isPublished(full)) {
+    if (!includeDrafts) {
+      return {
+        action: 'skip',
+        label,
+        reason:
+          'source has unpublished changes; publish it in the source account first, or pass --include-drafts',
+      };
+    }
+    warnings.push(
+      'source has unpublished changes; the latest draft is what gets copied',
+    );
+  }
+  const existing = dstByAlias.get(summary.alias);
+  if (!existing) {
+    return { action: 'create', label, alias: summary.alias, full, warnings };
+  }
+  const target = await dst.getTemplate(existing.id);
+  const fields = diffFields(full, target);
+  if (fields.length) {
+    return {
+      action: 'update',
+      label,
+      alias: summary.alias,
+      full,
+      target,
+      fields,
+      warnings,
+    };
+  }
+  if (!isPublished(target)) {
+    return {
+      action: 'publish',
+      label,
+      alias: summary.alias,
+      full,
+      target,
+      warnings,
+    };
+  }
+  return { action: 'unchanged', label, alias: summary.alias, warnings };
+}
+
+async function applyOne(plan, dst) {
+  let id;
+  if (plan.action === 'create') {
+    id = await createOrRecover(plan, dst);
+  } else if (plan.action === 'update') {
+    id = plan.target.id;
+    await dst.updateTemplate(id, updateBody(plan.full, plan.fields));
+  } else if (plan.action === 'publish') {
+    id = plan.target.id;
+  } else {
+    return;
+  }
+  await dst.publishTemplate(id);
+}
+
+// A create that failed with a server error or no response may still have
+// gone through. Look the alias up; if it is there, carry on and publish it.
+async function createOrRecover(plan, dst) {
+  try {
+    return (await dst.createTemplate(createBody(plan.full))).id;
+  } catch (e) {
+    if (!(e instanceof ApiError) || (e.status !== 0 && e.status < 500)) {
+      throw e;
+    }
+    let existing;
+    try {
+      existing = await dst.getTemplate(plan.alias);
+    } catch (lookup) {
+      if (lookup instanceof ApiError && lookup.status === 404) throw e;
+      throw lookup;
+    }
+    if (!existing?.id) throw e;
+    return existing.id;
+  }
+}
+
+function describe(plan) {
+  switch (plan.action) {
+    case 'update':
+      return `update     ${plan.label} (${plan.fields.join(', ')})`;
+    case 'publish':
+      return `publish    ${plan.label} (content matches; destination not published)`;
+    case 'skip':
+      return `skip       ${plan.label}: ${plan.reason}`;
+    default:
+      return `${plan.action.padEnd(10)} ${plan.label}`;
+  }
+}
+
+async function run(argv, deps = {}) {
+  const env = deps.env ?? process.env;
+  const fetchFn = deps.fetch ?? globalThis.fetch;
+  const sleep =
+    deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const now = deps.now ?? (() => Date.now());
+  const minIntervalMs = deps.minIntervalMs ?? DEFAULT_MIN_INTERVAL_MS;
+  const rawOut = deps.stdout ?? ((s) => process.stdout.write(`${s}\n`));
+  const rawErr = deps.stderr ?? ((s) => process.stderr.write(`${s}\n`));
+
+  let opts;
+  let srcKey;
+  let dstKey;
+  try {
+    opts = parseArgs(argv);
+    if (opts.help) {
+      rawOut(USAGE);
+      return 0;
+    }
+    srcKey = readKey(env, opts.fromKeyEnv);
+    dstKey = readKey(env, opts.toKeyEnv);
+    if (srcKey === dstKey) {
+      throw new UsageError(
+        `${opts.fromKeyEnv} and ${opts.toKeyEnv} hold the same key; source and destination must be different accounts`,
+      );
+    }
+  } catch (err) {
+    if (err instanceof UsageError) {
+      rawErr(`error: ${err.message}\n\n${USAGE}`);
+      return 2;
+    }
+    throw err;
+  }
+
+  // Belt and braces: nothing this script prints should ever contain a key.
+  const redact = (s) =>
+    String(s).split(srcKey).join('[redacted]').split(dstKey).join('[redacted]');
+  const out = (s) => rawOut(redact(s));
+  const err = (s) => rawErr(redact(s));
+
+  const clientOpts = { fetch: fetchFn, sleep, now, minIntervalMs, log: err };
+  const src = new ResendClient({
+    ...clientOpts,
+    key: srcKey,
+    keyEnv: opts.fromKeyEnv,
+  });
+  const dst = new ResendClient({
+    ...clientOpts,
+    key: dstKey,
+    keyEnv: opts.toKeyEnv,
+  });
+
+  const failures = [];
+  const counts = {};
+  try {
+    const [srcList, dstList] = [
+      await src.listTemplates(),
+      await dst.listTemplates(),
+    ];
+    const dstByAlias = new Map(
+      dstList.filter((t) => t.alias).map((t) => [t.alias, t]),
+    );
+
+    let selected = srcList;
+    if (opts.only.length) {
+      const wanted = new Set(opts.only);
+      selected = srcList.filter((t) => wanted.has(t.alias));
+      const found = new Set(selected.map((t) => t.alias));
+      for (const alias of opts.only) {
+        if (!found.has(alias)) {
+          failures.push({
+            label: alias,
+            message: 'no template with this alias in the source account',
+          });
+        }
+      }
+    }
+
+    out(
+      `${opts.apply ? 'Syncing' : 'Plan (dry run)'}: ${opts.fromKeyEnv} -> ${opts.toKeyEnv}, ${selected.length} template(s)`,
+    );
+
+    for (const summary of selected) {
+      const label = summary.alias || `"${summary.name}" (${summary.id})`;
+      let plan;
+      try {
+        plan = await planOne({
+          summary,
+          src,
+          dst,
+          dstByAlias,
+          includeDrafts: opts.includeDrafts,
+        });
+      } catch (e) {
+        if (e instanceof FatalError) throw e;
+        failures.push({ label, message: e.message });
+        out(`failed     ${label}: ${e.message}`);
+        continue;
+      }
+      if (plan.action === 'skip') {
+        err(`warning: skipping ${plan.label}: ${plan.reason}`);
+      }
+      out(describe(plan));
+      for (const w of plan.warnings || []) out(`             note: ${w}`);
+      if (opts.apply) {
+        try {
+          await applyOne(plan, dst);
+        } catch (e) {
+          if (e instanceof FatalError) throw e;
+          failures.push({ label, message: e.message });
+          out(`failed     ${label}: ${e.message}`);
+          continue;
+        }
+      }
+      counts[plan.action] = (counts[plan.action] || 0) + 1;
+    }
+  } catch (e) {
+    if (e instanceof FatalError || e instanceof ApiError) {
+      err(`error: ${e.message}`);
+      return 2;
+    }
+    throw e;
+  }
+
+  const order = ['create', 'update', 'publish', 'unchanged', 'skip'];
+  const parts = order.filter((a) => counts[a]).map((a) => `${counts[a]} ${a}`);
+  if (failures.length) parts.push(`${failures.length} failed`);
+  out('');
+  out(`Summary: ${parts.join(', ') || 'nothing to do'}`);
+  if (failures.length) {
+    for (const f of failures) err(`  failed: ${f.label}: ${f.message}`);
+    return 1;
+  }
+  if (!opts.apply && (counts.create || counts.update || counts.publish)) {
+    out('Dry run: nothing was written. Re-run with --apply to write.');
+  }
+  return 0;
+}
+
+module.exports = { run, parseArgs, diffFields, payloadFrom };
+
+if (require.main === module) {
+  run(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (e) => {
+      process.stderr.write(`error: ${e?.message || e}\n`);
+      process.exitCode = 2;
+    },
+  );
+}

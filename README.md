@@ -127,6 +127,40 @@ Want something changed on a draft? A maintainer can reply `@claude` with the fee
 
 Once that PR is merged, it's not live for real users yet — see [**"How do I actually release this?"**](./RELEASING.md) for the (no-code) steps to publish it.
 
+## Syncing Resend templates between accounts
+
+Staging and production use separate Resend accounts. The Resend dashboard owns template content; `scripts/resend-sync` only copies templates between accounts. Edit, publish, and check a template in **staging** first, then sync staging → production. Avoid editing in production: the next sync overwrites whatever differs there.
+
+Before the first `--apply` against production, do a dry run with the real staging and production keys and read the plan.
+
+Both keys must be **full-access** Resend API keys. A sending-only key can't read or write templates, and the script stops with an error naming the variable that holds it. Keys are read from environment variables only, never from arguments, and are never printed.
+
+```bash
+export RESEND_SRC_KEY=...   # staging, full access
+export RESEND_DST_KEY=...   # production, full access
+
+# Dry run (the default): print the plan, write nothing
+scripts/resend-sync --from-key-env RESEND_SRC_KEY --to-key-env RESEND_DST_KEY
+
+# Limit to some templates (repeat --only, or separate aliases with commas)
+scripts/resend-sync --from-key-env RESEND_SRC_KEY --to-key-env RESEND_DST_KEY --only welcome
+
+# Write and publish
+scripts/resend-sync --from-key-env RESEND_SRC_KEY --to-key-env RESEND_DST_KEY --apply
+```
+
+How it works:
+
+- It lists every template in the source account and reads each one in full: name, subject, from, reply-to, HTML, text, and variables with their type and fallback value.
+- It matches destination templates by **alias**. A source template with no alias is skipped with a warning, so give every template an alias in the dashboard.
+- For each template the plan says `create`, `update` (with the fields that differ), `publish` (content already matches but the destination copy isn't published), `unchanged`, or `skip`. With `--apply` it creates or updates the destination template, then publishes it.
+- A source template with unpublished changes is skipped, so work in progress doesn't reach production. Publish it in the source account first, or pass `--include-drafts` to copy and publish its latest draft.
+- It spaces its requests to stay under Resend's rate limit and retries a `429` after the `retry-after` delay. If a create gets a server error or no response, it looks the alias up, and if the template is there, it carries on and publishes it. If one template fails, it carries on with the rest, prints a summary, and exits `1`. A bad or restricted key exits `2`.
+
+Tests use a fake Resend API and make no network calls: `scripts/resend-sync.test`.
+
+Resend API reference: [list](https://resend.com/docs/api-reference/templates/list-templates), [get](https://resend.com/docs/api-reference/templates/get-template), [create](https://resend.com/docs/api-reference/templates/create-template), [update](https://resend.com/docs/api-reference/templates/update-template), and [publish](https://resend.com/docs/api-reference/templates/publish-template) templates; [errors](https://resend.com/docs/api-reference/errors); [rate limits](https://resend.com/docs/api-reference/rate-limit).
+
 ## Contributing
 
 Setup instructions and how to create or update a template live in [`CONTRIBUTING.md`](./CONTRIBUTING.md). The release process is documented in [`RELEASING.md`](./RELEASING.md).
