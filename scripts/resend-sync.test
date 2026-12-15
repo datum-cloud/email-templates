@@ -438,3 +438,14 @@ test('a failed create with nothing behind it is reported, not retried', async ()
   assert.match(out, /failed\s+welcome: .*503/);
   assert.deepEqual(fake.writes(), ['POST /templates']);
 });
+
+test('an empty text and a missing text count as the same', async () => {
+  const fake = fakeResend({
+    [SRC_KEY]: [template({ id: 's1', text: null })],
+    [DST_KEY]: [template({ id: 'd1', text: '' })],
+  });
+  const { code, out } = await sync(fake, ['--apply']);
+  assert.equal(code, 0);
+  assert.match(out, /unchanged\s+welcome/);
+  assert.deepEqual(fake.writes(), []);
+});

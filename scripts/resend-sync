@@ -279,7 +279,7 @@ function payloadFrom(template) {
     from: template.from || null,
     reply_to: normalizeReplyTo(template.reply_to),
     html: template.html ?? '',
-    text: template.text ?? null,
+    text: template.text || null,
     variables: normalizeVariables(template.variables),
   };
 }
