@@ -114,6 +114,11 @@ Screenshots below are committed alongside each template change, so what you see 
 <img src="./screenshots/payment-terms-application-declined.png" width="480" />
 </details>
 
+<details>
+<summary><strong>Invoice Held</strong> — the support inbox's heads-up that an invoice looks wrong and hasn't been sent <em>(click to preview)</em></summary>
+<img src="./screenshots/invoice-held.png" width="480" />
+</details>
+
 ## Requesting a change
 
 Need wording changed on an existing email, or a brand-new template entirely? You don't need to write any code — open an issue:
