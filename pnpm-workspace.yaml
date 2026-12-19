@@ -20,7 +20,7 @@ allowBuilds:
   sharp: true
 
 overrides:
-  brace-expansion: 5.1.5
+  brace-expansion: 5.1.6
   engine.io: 6.6.13
   fast-uri: 3.1.9
   next: 16.4.6
