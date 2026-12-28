@@ -17,3 +17,4 @@ jobs:
         pnpm export:custom
         scripts/push-signed-commits.test
         scripts/publish-claude.test
+        scripts/generate-bundle.test

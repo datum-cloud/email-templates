@@ -12,21 +12,19 @@ function ensureDir(p: string) {
   if (!fs.existsSync(p)) fs.mkdirSync(p, { recursive: true });
 }
 
-async function exportOne(
-  filePath: string,
-  propsOverride?: Record<string, unknown>,
-) {
+async function exportOne(filePath: string) {
   const mod = await import(filePath);
   const component = (mod.default ?? Object.values(mod)[0]) as any;
-  if (!component) {
-    console.warn(`No default export found for ${filePath}, skipping.`);
-    return;
+  // Fatal, not skipped: a template left out here would drop out of the bundle,
+  // and Flux would delete its live EmailTemplate.
+  if (typeof component !== 'function') {
+    throw new Error(`${path.basename(filePath)} has no component to export`);
   }
 
-  // Prefer explicit override, else PreviewProps on the component, else {}.
-  // Always replace values with deterministic placeholders for unique matching
-  const originalProps: Record<string, unknown> =
-    propsOverride ?? component.PreviewProps ?? {};
+  // Replace every PreviewProps value with a deterministic placeholder. The keys
+  // must be PreviewProps' own: generate-yaml.js only turns those back into
+  // Go template variables.
+  const originalProps: Record<string, unknown> = component.PreviewProps ?? {};
   const previewProps: Record<string, string> = {};
   for (const key of Object.keys(originalProps)) {
     const tokenKey = key
@@ -57,20 +55,10 @@ function listTopLevelEmailTsx(): string[] {
 
 async function main() {
   const files = listTopLevelEmailTsx();
-  const propsArgIndex = process.argv.indexOf('--props');
-  let propsOverride: Record<string, unknown> | undefined;
-  if (propsArgIndex !== -1 && process.argv[propsArgIndex + 1]) {
-    try {
-      propsOverride = JSON.parse(process.argv[propsArgIndex + 1]);
-    } catch {
-      console.warn('Invalid JSON for --props; ignoring.');
-    }
-  }
-
   for (const file of files) {
     // Use absolute file path with file:// scheme for ESM import
     const abs = `file://${file}`;
-    await exportOne(abs, propsOverride);
+    await exportOne(abs);
   }
 }
 
