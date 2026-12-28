@@ -99,9 +99,9 @@ export const UserPasskeyAdded = (props: UserPasskeyAddedProps) => {
           </Text>
 
           <Text className="mt-0 text-4.5 leading-6 font-normal">
-            If this wasn't you, review your account{' '}
+            If this wasn't you,{' '}
             <Link
-              href="https://cloud.datum.net/"
+              href="https://cloud.datum.net/account/security"
               className="text-brand-canyon-clay underline"
             >
               review your account
