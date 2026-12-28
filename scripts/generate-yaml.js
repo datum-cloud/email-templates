@@ -7,7 +7,7 @@
    node scripts/generate-yaml.js
 
  Requirements:
-   - Run `pnpm export:all` first so out-html/ and out-text/ exist
+   - Run `pnpm export:custom` first so out-html/ and out-text/ exist
    - Each email file in `emails/` should define `Component.PreviewProps = { ... }`
 */
 
@@ -45,6 +45,36 @@ function listTopLevelEmailTsx() {
         true,
     )
     .map((e) => path.join(EMAILS_DIR, e.name));
+}
+
+/**
+ * Reads each template's source and its exported bodies. Throws if any template
+ * has no export: leaving it out would drop it from kustomization.yaml and prune
+ * its YAML, and Flux would then delete the live EmailTemplate.
+ */
+function readTemplates() {
+  const files = listTopLevelEmailTsx();
+  if (files.length === 0) {
+    throw new Error('No email templates found in emails/*.tsx');
+  }
+
+  const templates = files.map((tsxPath) => {
+    const baseName = path.basename(tsxPath, '.tsx');
+    return {
+      baseName,
+      tsx: readFileSafe(tsxPath),
+      html: readFileSafe(path.join(OUT_HTML_DIR, `${baseName}.html`)),
+      text: readFileSafe(path.join(OUT_TEXT_DIR, `${baseName}.txt`)),
+    };
+  });
+
+  const missing = templates.filter((t) => !t.tsx || !t.html || !t.text);
+  if (missing.length > 0) {
+    throw new Error(
+      `No exported html/text for: ${missing.map((t) => t.baseName).join(', ')}. Run \`pnpm generate:all\`; the bundle was not changed.`,
+    );
+  }
+  return templates;
 }
 
 function extractPreviewProps(tsxContent) {
@@ -227,30 +257,13 @@ function writeKustomization(fileNames) {
 }
 
 function main() {
+  // Read everything before writing, so a failure leaves the bundle untouched.
+  const templates = readTemplates();
   ensureDir(OUT_YAML_DIR);
   ensureDir(BUNDLE_DIR);
-  const files = listTopLevelEmailTsx();
-  if (files.length === 0) {
-    console.warn('No email templates found in emails/*.tsx');
-  }
 
   const bundleFileNames = [];
-  let generated = 0;
-  for (const tsxPath of files) {
-    const baseName = path.basename(tsxPath, '.tsx');
-    const htmlPath = path.join(OUT_HTML_DIR, `${baseName}.html`);
-    const textPath = path.join(OUT_TEXT_DIR, `${baseName}.txt`);
-    const tsx = readFileSafe(tsxPath);
-    const html = readFileSafe(htmlPath);
-    const text = readFileSafe(textPath);
-
-    if (!tsx || !html || !text) {
-      console.warn(
-        `Skipping ${baseName}: missing exported html/text or source.`,
-      );
-      continue;
-    }
-
+  for (const { baseName, tsx, html, text } of templates) {
     const previewProps = extractPreviewProps(tsx);
     const htmlRepl = replacePreviewValuesWithPlaceholders(html, previewProps);
     const textRepl = replacePreviewValuesWithPlaceholders(text, previewProps);
@@ -293,20 +306,18 @@ function main() {
     fs.writeFileSync(path.join(BUNDLE_DIR, fileName), yaml, 'utf8');
     console.log(`Generated ${path.relative(ROOT, outPath)}`);
     bundleFileNames.push(fileName);
-    generated++;
   }
 
-  if (generated === 0) {
-    console.warn(
-      'No YAML files generated. Ensure you have run `pnpm export:all`.',
-    );
-  } else {
-    pruneOrphanedYaml(bundleFileNames);
-    writeKustomization(bundleFileNames);
-    console.log(
-      `Generated ${path.relative(ROOT, path.join(BUNDLE_DIR, 'kustomization.yaml'))}`,
-    );
-  }
+  pruneOrphanedYaml(bundleFileNames);
+  writeKustomization(bundleFileNames);
+  console.log(
+    `Generated ${path.relative(ROOT, path.join(BUNDLE_DIR, 'kustomization.yaml'))}`,
+  );
 }
 
-main();
+try {
+  main();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

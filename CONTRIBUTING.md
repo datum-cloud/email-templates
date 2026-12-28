@@ -119,12 +119,6 @@ export default MyEmail;
 - Variables: The generator creates a `variables` section by taking all keys from `.PreviewProps` and marking them as `required: true` with `type: "string"` by default.
 - Pretty HTML: The custom exporter formats HTML using `pretty()` from `@react-email/render` for readability.
 
-If you need to override props for a preview/export, pass JSON to the custom exporter:
-
-```bash
-pnpm export:custom -- --props '{"name":"Jane","actionUrl":"https://example.com"}'
-```
-
 ## Available Commands
 
 ### Development Commands

@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+
+failures=0
+cases=0
+
+fail() {
+  echo "FAIL: $1" >&2
+  failures=$((failures + 1))
+}
+
+# A project with two templates, "alpha" and "beta", whose bundle is up to date.
+new_project() {
+  project="${tmp}/$1"
+  bundle="${project}/config/email-templates"
+  mkdir -p "${project}/scripts" "${project}/emails" "${bundle}"
+  cp "${here}/export-emails.ts" "${here}/generate-yaml.js" "${project}/scripts/"
+  cp "${here}/../package.json" "${here}/../tsconfig.json" "${project}/"
+  ln -s "${here}/../node_modules" "${project}/node_modules"
+  write_template alpha
+  write_template beta
+  generate_all
+  [ "${status}" -eq 0 ] || fail "$1: baseline generation exited ${status}: ${out}"
+  before="$(snapshot)"
+}
+
+write_template() {
+  cat > "${project}/emails/$1.tsx" <<TSX
+import React from 'react';
+interface Props { Name: string }
+const Email = ({ Name }: Props) => <h1>Hello {Name}</h1>;
+Email.PreviewProps = { Name: 'Jane' } as Props;
+export default Email;
+TSX
+}
+
+snapshot() {
+  (cd "${bundle}" && cksum ./*)
+}
+
+run() {
+  set +e
+  out="$(cd "${project}" && "$@" 2>&1)"
+  status=$?
+  set -e
+}
+
+export_emails() { run node_modules/.bin/tsx scripts/export-emails.ts; }
+generate_yaml() { run node scripts/generate-yaml.js; }
+generate_all() {
+  export_emails
+  if [ "${status}" -eq 0 ]; then generate_yaml; fi
+}
+
+expect_failure_naming() {
+  [ "${status}" -ne 0 ] || fail "$1: exited 0"
+  grep -q "$2" <<< "${out}" || fail "$1: output does not name $2: ${out}"
+}
+
+expect_bundle_unchanged() {
+  [ "$(snapshot)" = "${before}" ] || fail "$1: bundle changed"
+}
+
+cases=$((cases + 1))
+new_project missing-export
+rm "${project}/out-html/beta.html"
+sed -i.bak 's/Hello/Goodbye/' "${project}/out-html/alpha.html"
+generate_yaml
+expect_failure_naming "missing export" beta
+expect_bundle_unchanged "missing export"
+
+cases=$((cases + 1))
+new_project deleted-source
+rm "${project}/emails/beta.tsx"
+generate_all
+[ "${status}" -eq 0 ] || fail "deleted source: exited ${status}: ${out}"
+[ ! -e "${bundle}/beta-emailtemplate.yaml" ] || fail "deleted source: YAML was not pruned"
+[ -e "${bundle}/alpha-emailtemplate.yaml" ] || fail "deleted source: other template was pruned"
+! grep -q beta-emailtemplate "${bundle}/kustomization.yaml" || fail "deleted source: still in kustomization.yaml"
+
+cases=$((cases + 1))
+new_project no-templates
+rm "${project}"/emails/*.tsx
+generate_yaml
+expect_failure_naming "no templates" "emails/"
+expect_bundle_unchanged "no templates"
+
+cases=$((cases + 1))
+new_project no-component
+echo "export const title = 'not a component';" > "${project}/emails/beta.tsx"
+export_emails
+expect_failure_naming "no component" "beta.tsx has no component to export"
+
+if [ "${failures}" -gt 0 ]; then
+  echo "${failures} failure(s) in ${cases} cases" >&2
+  exit 1
+fi
+echo "ok: ${cases} cases"
